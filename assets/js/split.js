@@ -85,6 +85,7 @@
   }
 
   // fragments: the unit the optimiser places. A word is one or more fragments.
+  const ELL = '...';   // three full stops, the client's choice, where the article is cut
   const frags = [];
   words.forEach((w, wi) => {
     const pts = w.pil ? [] : hyphenate(w.t);
@@ -112,13 +113,13 @@
      hip, knee and the gown's flare. Edit these to reshape the text. */
   const SHAPE = [
     // drawn by the client in the on-page editor (split.html?edit), refitted to the Gemini single-pass photo (take 4)
-    [0.0050, 0.5686], [0.0067, 0.6059], [0.0111, 0.6474], [0.0330, 0.6876], [0.0542, 0.7014], [0.0763, 0.7166],
-    [0.0996, 0.7170], [0.1185, 0.6961], [0.1343, 0.6556], [0.1475, 0.6454], [0.1619, 0.6679], [0.1680, 0.7326],
+    [0.0001, 0.5732], [0.0052, 0.6281], [0.0211, 0.6588], [0.0336, 0.6793], [0.0545, 0.7006], [0.0748, 0.7031],
+    [0.1026, 0.6967], [0.1198, 0.6774], [0.1343, 0.6556], [0.1490, 0.6329], [0.1619, 0.6679], [0.1680, 0.7326],
     [0.1755, 0.7947], [0.1912, 0.8316], [0.2071, 0.8416], [0.2260, 0.8355], [0.2543, 0.8216], [0.2767, 0.7959],
     [0.3037, 0.7676], [0.3145, 0.7610], [0.3281, 0.7379], [0.3445, 0.7267], [0.3535, 0.7441], [0.3709, 0.7992],
     [0.3900, 0.8477], [0.4148, 0.8734], [0.4455, 0.8879], [0.4937, 0.8868], [0.5383, 0.8747], [0.5998, 0.8502],
     [0.6497, 0.8170], [0.6847, 0.7893], [0.7307, 0.7849], [0.7653, 0.7960], [0.8024, 0.8166], [0.8408, 0.8394],
-    [0.8810, 0.8645], [0.9220, 0.8890], [0.9520, 0.9123], [0.9731, 0.9430], [0.9919, 1.0059],
+    [0.8810, 0.8645], [0.9220, 0.8890], [0.9520, 0.9123], [0.9731, 0.9430], [0.9915, 0.9969],
   ];
   // a page may carry its own outline (preview pages for alternative photos): data-shape='[[h,x],…]'
   try {
@@ -147,6 +148,8 @@
   }
   /** The text's right edge (fraction of figure width) at its narrowest between two heights; -1 outside her. */
   function rightEdge(f0, f1) {
+    const fEnd = SHAPE[SHAPE.length - 1][0];
+    if (f0 <= fEnd && f1 > fEnd) f1 = fEnd;          // the last line may hang just past the hem point
     let r = Infinity;
     for (let j = 0; j <= 8; j++) {
       const v = shapeAt(f0 + (f1 - f0) * j / 8);
@@ -183,9 +186,9 @@
   // ---------- the optimiser ----------
   /** Chooses every line break at once so the whole shape is evenly set. */
   function setLines(widths, fs) {
-    const uniq = Array.from(new Set(frags.map((f) => f.t).concat(['xx', 'x x', '-'])));
+    const uniq = Array.from(new Set(frags.map((f) => f.t).concat(['xx', 'x x', '-', ELL])));
     const W = measure(uniq, fs);
-    const sp = W.get('x x') - W.get('xx'), hy = W.get('-');
+    const sp = W.get('x x') - W.get('xx'), hy = W.get('-'), ell = W.get(ELL);
     const F = frags.length;
     const SW = new Float64Array(F + 1), SG = new Int32Array(F + 1), SC = new Int32Array(F + 1);
     for (let i = 0; i < F; i++) {
@@ -195,11 +198,15 @@
     }
     const canBreak = (b) => !(frags[b - 1].end && frags[b - 1].pil);   // a pilcrow never ends a line
     const isHyph = (b) => b > 0 && b <= F && !frags[b - 1].end && !frags[b - 1].explicit;
-    const nat = (a, b) => SW[b] - SW[a] + (SG[b - 1] - SG[a]) * sp + (isHyph(b) ? hy : 0);
-    const lineCost = (a, b, w) => {
+    // the last line of a cut article ends on a whole word followed by an ellipsis
+    const cut = (b) => b < F;
+    const nat = (a, b, last) => SW[b] - SW[a] + (SG[b - 1] - SG[a]) * sp +
+      (last && cut(b) ? ell : isHyph(b) ? hy : 0);
+    const lineCost = (a, b, w, last) => {
       const gaps = SG[b - 1] - SG[a];
       const chars = SC[b] - SC[a];
-      const diff = w - nat(a, b);
+      if (last && isHyph(b)) return Infinity;
+      const diff = w - nat(a, b, last);
       let bad;
       if (gaps === 0) {                    // one word alone: letterspace a touch, the rest is rag
         if (diff < -0.5) return 1e9;
@@ -217,6 +224,8 @@
     };
 
     const K = widths.length;
+    let lastK = -1;
+    widths.forEach((w, k) => { if (w > 0) lastK = k; });
     let cur = new Float64Array(F + 1).fill(Infinity);
     cur[0] = 0;
     const back = [];
@@ -233,7 +242,7 @@
           const minNat = SW[b] - SW[a] + (SG[b - 1] - SG[a]) * sp * 0.75;
           if (minNat > w && b > a + 2) break;
           if (!canBreak(b)) continue;
-          let c = lineCost(a, b, w);
+          let c = lineCost(a, b, w, k === lastK);
           if (c === Infinity) continue;
           if (prevHy && isHyph(b)) c += 9000;           // no two hyphens in a row
           c += base;
@@ -258,7 +267,7 @@
       lines[k] = { a, b };
       b = a;
     }
-    return { lines, end, sp, nat, isHyph, SG, SC };
+    return { lines, end, sp, nat, isHyph, cut, lastK, SG, SC };
   }
 
   const textChars = words.reduce((t, w) => t + w.t.length + 1, 0);
@@ -292,8 +301,8 @@
     let fs = Math.round(clamp(Wf * 0.0168, 7.5, 15.5) * 4) / 4;
     // one slot per line, crown to hem; each runs from the crop to her outline at that height
     function slots() {
-      const y0 = top + TOP * H, y1 = top + BOT * H;
-      const K = Math.floor((y1 - y0) / lh);
+      const y0 = top + TOP * H, y1 = top + Math.max(BOT, SHAPE[SHAPE.length - 1][0]) * H;
+      const K = Math.floor((y1 - y0) / lh + 0.5);   // fill right down to the hem
       const minW = fs * 3.4;
       const widths = [], ys = [];
       for (let k = 0; k < K; k++) {
@@ -344,11 +353,19 @@
         span.append(f.t);
         if (f.end && i < b - 1) span.append(' ');
       }
-      if (res.isHyph(b)) span.append('-');
-      const gaps = res.SG[b - 1] - res.SG[a];
+      const last = k === res.lastK;
+      let gaps = res.SG[b - 1] - res.SG[a];
+      if (last && res.cut(b)) {
+        // drop a trailing comma or full stop, then the ellipsis, set tight to the word
+        span.textContent = span.textContent.replace(/[,.;:]+$/, '');
+        const e = document.createElement('span');
+        e.className = 'ln__ell';
+        e.textContent = ELL;
+        span.append(e);
+      } else if (res.isHyph(b)) span.append('-');
       const chars = res.SC[b] - res.SC[a] + (res.isHyph(b) ? 1 : 0);
       const w = widths[k];
-      const diff = w - res.nat(a, b);
+      const diff = w - res.nat(a, b, last);
       // no letter spacing on Reckless (client's request): lines are justified with word spacing only
       const ls = 0;
       const ws = gaps > 0 ? diff / gaps : 0;
