@@ -19,7 +19,7 @@ TEXT, WGHT, TRACK = 'SYMMETRY', 500, 100        # tracking in units (.10em)
 CAP = 714
 OVER = CAP * 1.0                                 # slash runs one cap height past top and bottom
 SLASH = 0.7                                      # slash weight as a share of the M's diagonal stroke
-GAP = 70                                         # white cut either side of the slash (horizontal)
+GAP = 140                                        # white cut either side of the slash (horizontal)
 
 f = TTFont('assets/fonts/zalando-sans-expanded-latin.woff2')
 font = instantiateVariableFont(f, {'wght': WGHT}); font.flavor = None
