@@ -1,0 +1,4 @@
+# source photos, model outputs and backups (large; not served)
+assets/raw/
+.DS_Store
+.claude/settings.local.json

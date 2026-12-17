@@ -1,0 +1,62 @@
+/* Version B hero: the photograph is cropped on one vertical line; the article recreates her
+   other half. Layout is computed in assets/js/split.js; this file holds the type and states. */
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.split { position: relative; overflow: hidden; }
+.split__stage { position: relative; }
+
+/* without JS: the whole photograph, centred; the article follows below */
+.split__photo { display: block; width: min(100% - 2 * var(--m), 480px); height: auto; margin: 104px auto 0; }
+
+.js .split__photo {
+  position: absolute; margin: 0; max-width: none;
+  opacity: 0; transition: opacity 1.4s var(--ease);
+}
+.split.is-ready .split__photo { opacity: 1; }
+
+/* the article set inside her outline: one absolutely placed line per slot (split.js) */
+.split__text { position: absolute; left: 0; top: 0; color: var(--ink); font-family: var(--serif); font-weight: 400; }
+.split__text .ln { position: absolute; white-space: pre; font-kerning: normal; }
+.split__meter {
+  position: absolute; left: -99999px; top: 0; visibility: hidden; pointer-events: none;
+  white-space: pre; font-family: var(--serif); font-weight: 400; font-kerning: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .split__text .ln { opacity: 0; transform: translateY(.35em); }
+  html:not(.still) .split.is-ready .split__text .ln {
+    opacity: 1; transform: none;
+    transition: opacity .9s var(--ease), transform .9s var(--ease);
+    transition-delay: calc(.25s + var(--i) * 12ms);
+  }
+}
+
+html.still .split__photo { transition: none; }
+@media (prefers-reduced-motion: reduce) { .split__photo { transition: none; } }
+
+/* ---------- type colour: plain ink ---------- */
+/* silhouette text: Reckless Condensed S Book (wdth 50, CNTR 10, wght 300) */
+.split__text, .split__meter { font-weight: 300; font-stretch: 50%; font-variation-settings: "wdth" 50, "CNTR" 10; }
+.split__text { color: var(--ink); }
+
+/* ---------- headline and call to action in the white space ---------- */
+.split__head, .split__cta { position: relative; z-index: 2; padding: 0 var(--m); }
+.split__head { padding-top: 84px; }
+.split__cta { padding-top: 18px; padding-bottom: 28px; }
+/* headline: Reckless Standard XL Light (wdth 100, CNTR 100, wght 200) */
+.split__title { font: 200 clamp(40px, 11vw, 56px)/var(--serif-lh) var(--serif); font-variation-settings: "wdth" 100, "CNTR" 100; margin: 0; color: var(--ink); }
+.split__title span { white-space: nowrap; }
+/* intro: Reckless Standard M Regular, 140% leading */
+.split__intro { font: 400 20px/1.4 var(--serif); font-variation-settings: "wdth" 100, "CNTR" 50; color: var(--ink-2); margin: 0 0 22px; max-width: 26em; }
+.split__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+
+/* placed beside her when there is room (split.js adds .is-placed and the position) */
+.split__head.is-placed, .split__cta.is-placed { position: absolute; padding: 0; }
+.split__head.is-placed .split__title { font-size: clamp(48px, 4.6vw, 84px); }
+.split__cta.is-placed .split__intro { font-size: clamp(20px, 1.67vw, 24px); }
+.js .split__head, .js .split__cta { opacity: 0; transition: opacity 1.2s .2s var(--ease); }
+.split.is-ready .split__head, .split.is-ready .split__cta { opacity: 1; }
+html.still .split__head, html.still .split__cta { transition: none; }
