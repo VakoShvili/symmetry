@@ -84,19 +84,12 @@ em { font-style: normal; }
 .nav__book { border-bottom: 1px solid var(--ink); }
 .nav__book::after { display: none; }
 .brand {
-  /* logo: Zalando Sans Expanded; the S is cut in half like the photograph */
-  font: 500 clamp(14px, 1.05vw, 16px)/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase;
-  text-decoration: none; padding-left: .07em; display: inline-flex; align-items: baseline;
+  /* logo: assets/img/logo.svg (built by scripts/logo.py from Zalando Sans Expanded 500).
+     --logo is the font size it is drawn at; the slash overhangs one cap height above and below,
+     so the negative margins keep the layout box to the letters alone */
+  --logo: 18px; display: inline-block; line-height: 0; text-decoration: none;
 }
-.brand__s { position: relative; display: inline-block; }
-.brand__s > span { display: block; }
-.brand__s-l { clip-path: inset(-10% 50% -10% -10%); }
-/* the right half is "set": horizontal lines filling the letter, as the article fills her missing half */
-.brand__s-r {
-  position: absolute; inset: 0; clip-path: inset(-10% -10% -10% calc(50% + .05em));
-  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 .075em, transparent .075em .14em);
-  mask-image: repeating-linear-gradient(180deg, #000 0 .075em, transparent .075em .14em);
-}
+.brand__mark { display: block; height: calc(var(--logo) * 2.142); width: auto; margin: calc(var(--logo) * -.714) 0; }
 .nav__toggle {
   display: none; justify-self: end; background: none; border: 0; padding: 10px 0; cursor: pointer; color: var(--ink);
   font: 500 11px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase;
@@ -108,7 +101,7 @@ em { font-style: normal; }
 @media (max-width: 860px) {
   .nav__inner { grid-template-columns: 1fr auto; }
   .nav__links { display: none; }
-  .brand { justify-self: start; font-size: 14px; padding-left: 0; }
+  .brand { justify-self: start; --logo: 14px; }
   .nav__toggle { display: block; }
 }
 
@@ -267,7 +260,7 @@ html.still .tl, html.still .figure { animation: none !important; transition: non
 /* footer */
 .foot { border-top: 1px solid var(--rule); padding: 56px 0 40px; }
 .foot__grid { display: grid; grid-template-columns: auto 1fr auto; gap: 16px 48px; align-items: baseline; }
-.brand--foot { font-size: 16px; padding-left: 0; }
+.brand--foot { --logo: 18px; }
 .foot__line { color: var(--muted); }
 .foot__links { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; }
 .foot__links a { font: 450 12.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; text-decoration: none; }

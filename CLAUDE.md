@@ -1,6 +1,6 @@
 # Symmetry — editorial homepage template
 
-A homepage template for beauty clinics, aesthetic clinics, fashion retail and fashion magazines. The demo client is a fictional Paris clinic, "Symmetry" (renamed from "Ivoire" → "Ivory" → "Symmetry" on 2026-12-17). The logo's S is cut in half like the photo: left half solid, right half drawn as horizontal lines (`.brand__s` in `site.css`). Static HTML/CSS/vanilla JS: no build step, no framework, no dependencies in the browser.
+A homepage template for beauty clinics, aesthetic clinics, fashion retail and fashion magazines. The demo client is a fictional Paris clinic, "Symmetry" (renamed from "Ivoire" → "Ivory" → "Symmetry" on 2026-12-17). The logo is `assets/img/logo.svg`, built by `scripts/logo.py` from Zalando Sans Expanded 500 at .10em tracking: the second M's rising diagonal is extended into one slash, on the same angle, running one cap height above and below the word, with an even cut either side. Its size is set by `--logo` on `.brand` (18px; 14px on phones). Rebuild it with the scratch venv's fontTools/uharfbuzz/shapely. Static HTML/CSS/vanilla JS: no build step, no framework, no dependencies in the browser.
 
 Read `PRODUCT.md` for audience, tone and goals. Keep any new work in that voice: quiet, warm, unhurried, editorial.
 
