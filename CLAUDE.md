@@ -22,6 +22,12 @@ Below the hero, the pages share the same sections (treatments, approach, booking
 - Sans: body text is **Zalando Sans** (`--sans`); links, labels, small uppercase titles and the logo are **Zalando Sans Expanded** (`--sans-x`) (OFL, from Google Fonts, self-hosted in `assets/fonts`). It runs wide, so uppercase tracking is .07em and body text is 15px. Jost and Bodoni Moda are no longer used.
 - No italics and no accent colour in headlines: the client called that "really AI".
 
+## Published
+
+- Public repo: https://github.com/VolkerShmuley/symmetry-template (branch `main`). GitHub Pages serves `main` at https://volkershmuley.github.io/symmetry-template/; `index.html` redirects to `split.html`.
+- The client chose to publish it as a demo **with the trial Reckless font included** (2026-12-17). `assets/raw/` is git-ignored (256 MB of source photos and model outputs).
+- Push to `main` to update the site.
+
 ## Run it
 
 ```bash
