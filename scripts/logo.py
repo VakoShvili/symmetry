@@ -18,7 +18,7 @@ import io
 TEXT, WGHT, TRACK = 'SYMMETRY', 500, 100        # tracking in units (.10em)
 CAP = 714
 OVER = CAP * 1.0                                 # slash runs one cap height past top and bottom
-GAP = 34                                         # white cut either side of the slash (horizontal)
+GAP = 70                                         # white cut either side of the slash (horizontal)
 
 f = TTFont('assets/fonts/zalando-sans-expanded-latin.woff2')
 font = instantiateVariableFont(f, {'wght': WGHT}); font.flavor = None
