@@ -18,6 +18,7 @@ import io
 TEXT, WGHT, TRACK = 'SYMMETRY', 500, 100        # tracking in units (.10em)
 CAP = 714
 OVER = CAP * 1.0                                 # slash runs one cap height past top and bottom
+SLASH = 0.7                                      # slash weight as a share of the M's diagonal stroke
 GAP = 70                                         # white cut either side of the slash (horizontal)
 
 f = TTFont('assets/fonts/zalando-sans-expanded-latin.woff2')
@@ -46,8 +47,8 @@ for info, pos in zip(b.glyph_infos, b.glyph_positions):
         line_x = lambda y: cx_mid + K * (y - CAP / 2)
         def band(hw, y0, y1):
             return Polygon([(line_x(y0) - hw, y0), (line_x(y0) + hw, y0), (line_x(y1) + hw, y1), (line_x(y1) - hw, y1)])
-        rest = M.difference(band(HW + GAP, -OVER - 10, CAP + OVER + 10))
-        slash = band(HW, -OVER, CAP + OVER)
+        rest = M.difference(band(HW * SLASH + GAP, -OVER - 10, CAP + OVER + 10))
+        slash = band(HW * SLASH, -OVER, CAP + OVER)
         for poly in list(getattr(rest, 'geoms', [rest])) + [slash]:
             poly = affinity.translate(poly, ox, 0)
             c = [flip(px, py) for px, py in poly.exterior.coords[:-1]]
