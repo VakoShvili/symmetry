@@ -11,7 +11,7 @@ Read `PRODUCT.md` for audience, tone and goals. Keep any new work in that voice:
 | `split.html` | **Final, approved by the client (2026-12-17), revised the same day.** The photo is cut on one vertical line through her body, and the cut sits exactly on the page's centre line. To the right of the cut, decorative black text recreates her missing half: every line starts at the cut and ends on her outline. Headline at top left (left-aligned, no eyebrow), intro and CTA on the right. | Final. Change only on request. |
 | `archive/version-a/index.html` | Version A. The full figure is centred, and headline, intro and lists on both sides trace her silhouette in mixed sizes. | **Archived** (2026-12-17) at the client's request. Don't work on it. |
 
-Below the hero, the pages share the same sections (treatments, approach, booking form and visit, footer) and the same `site.css` / `site.js`.
+Below the hero, `split.html` has only the treatments list and the footer (the Approach and Visit/Book sections were removed at the client's request on 2026-12-17; booking links go to the footer, `#contact`). The archived version A still has all the sections, so their styles stay in `site.css`.
 
 ## Type
 
@@ -39,6 +39,7 @@ Then open http://localhost:4173/split.html. `.claude/launch.json` has this as th
 URL flags:
 - `?still` turns off the load animations (use it for screenshots and tests).
 - `?edit` opens the **outline editor**; see below.
+- `?tune` adds the owner's controls to the string settings floater (a "More" tab and "Copy settings"); see below.
 
 ## split.html — how the hero works
 
@@ -58,6 +59,27 @@ The main tuning knobs are all in `layout()` in `split.js`:
 - Figure height: `H = mode === 'wide' ? clamp(vh * 1.84, …)`. This value was scaled down 20% at the client's request, so more of her is visible in the first screen.
 - Type size: `clamp(Wf * 0.0168, 7.5, 15.5)`. Small type is fine here; the client treats the hero text as decorative.
 - Breakpoints: `wide` ≥1080px, `mid` 700–1079px, `narrow` <700px.
+
+## Strings: the hover interaction
+
+Every silhouette line is a guitar string, pinned at the cut and at her outline. Run the cursor across the lines and they vibrate and sound. Inspired by Marina Budarina's "Chimes" (hanging cloth of letters: Verlet springs, gravity tension), turned on its side: tension is horizontal and both ends are tied.
+
+- `assets/js/split-strings.js`: physics, drawing and input. Each line is a 1D wave equation (finite differences, auto substeps). A line at rest is the HTML line from split.js; while it moves it is swapped for an SVG copy whose glyphs sit at positions measured from the HTML line (they match to 0.01px), lifted and tilted by the string. It rebuilds on `split:layout`.
+- Modes: **push** (default since 2026-12-17: a soft field, as in the reference; each line bends as one curve, away from the cursor) and **pluck** (the cursor catches a line and lets it slip, a fast move strums). A click or tap on a line plucks it. The client's tuned values are in `DEFAULTS` (loose, heavily damped strings, harp tone, minor scale).
+- Push used to choose up or down point by point, which left a letter-by-letter zigzag on loose strings. Don't go back to that. A light smoothing of the shape also runs every frame.
+- `assets/js/string-sound.js`: Karplus–Strong plucked strings (nylon, steel, harp), synthesised in the browser, with body EQ and a generated room reverb. Pitch follows line length, quantised to a scale: her outline is the melody.
+- Sound needs one click, tap or key press (browser rule): the first one anywhere on the page turns it on (pointerdown, pointerup, touchend, click or keydown, as phones only count some of these). A mute from a switch lasts for the visit only (`sessionStorage`, `symmetry.sound`).
+- **Sound switch**: a speaker-icon button placed beside the strings, in one of four looks (`P.switch`, the panel's "Sound switch", or `?sound=`): `neck` (default: a round glass button in the hollow beside her neck, label on hover), `crown` (icon and label beside the first lines), `cursor` (a tag that follows the cursor over the text while sound is off, plus an icon-only button at the crown) and `hem` (an outlined pill with a hint under the last line). Only on mouse devices, not in the narrow layout.
+- Off with `prefers-reduced-motion`. Disabled for 2.3s while the lines fade in.
+- **String settings floater** (`assets/js/split-tune.js`, styles in `split.css` under `.tune`): a glass button with a lyre icon (the client's SVG, `I.lyre` in split-tune.js) at the bottom right. Hover widens it to say "String settings"; a click opens the panel upward (it stays open while the strings are played; × or Escape closes it). It is a playground for visitors, in three tabs with big icon tiles and labelled sliders: **Touch** (Brush/Pluck, brush size, strength, pull), **Strings** (tension, sustain, linked lines, letter tilt) and **Sound** (Harp/Nylon/Steel, Minor/Major/Pentatonic/Free, pitch, note length, volume), plus Strum and Reset. Visitors' changes last until reload. Hidden with `prefers-reduced-motion`.
+- With `?tune` the panel adds a **More** tab (softening, max swing, fingertip, pitch spread, first-click sound, sound switch look) and **Copy settings**, and saves to `localStorage` (`symmetry.strings.v1`, applied only with `?tune`). Copy settings gives JSON to paste over `DEFAULTS` in split-strings.js; then bump its `?v=`.
+- Tests: `window.__strings` has `pluck(i, at, amp)`, `strum()`, `tick(ms)` (advances the physics without waiting for frames; the in-app browser throttles them when hidden) and `strings`.
+
+## Glass floaters (credits and string settings)
+
+Both are clear white glass (`.credit.glass, .tune.glass` in `site.css`; plain `.glass` is a light grey version with a white sheen, kept in case it's wanted). Closed, the string settings button takes the neck sound button's shadow, as the open card's long one vanishes under a 44px button. They line up with the nav: `left`/`right` are `var(--m)`, `bottom` is `var(--fb)`. Under 860px only one can be open at a time (`data-floater` on `<html>`); under 560px the credits pill drops "Read more".
+
+**Credits** (bottom left): a glass pill ("Made by Vako Shvili · Read more"). It opens into a card on hover, click or keyboard (`site.js`), with Vako's portrait (`assets/img/vako-portrait-*.webp`, `vako-avatar-*.webp`, from `~/Documents/Profile Photos/Vako Avatar.png`), "Hey, I'm Vako!" and credits: Marina Budarina's Chimes, strings physics "inspired by Liam Egan", Reckless by Displaay, and Asymmetry (asymmetry.lt, the logo idea). The YouTube tutorial link is a placeholder (`data-video`) until the video URL is known.
 
 ## The outline editor (split.html?edit)
 

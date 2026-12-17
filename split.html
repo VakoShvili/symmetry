@@ -13,8 +13,8 @@
   <link rel="preload" as="image" type="image/webp" fetchpriority="high"
         imagesrcset="assets/img/figure-1200.webp?v=6b23e85f 414w, assets/img/figure-1800.webp?v=6b23e85f 621w, assets/img/figure-2600.webp?v=6b23e85f 898w, assets/img/figure-3600.webp?v=6b23e85f 1243w"
         imagesizes="(max-width: 699px) 140vw, 50vw">
-  <link rel="stylesheet" href="assets/css/site.css?v=9">
-  <link rel="stylesheet" href="assets/css/split.css?v=6">
+  <link rel="stylesheet" href="assets/css/site.css?v=18">
+  <link rel="stylesheet" href="assets/css/split.css?v=16">
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -24,12 +24,10 @@
     <nav class="nav__inner" aria-label="Primary">
       <ul class="nav__links nav__links--left">
         <li><a href="#treatments">Treatments</a></li>
-        <li><a href="#approach">Approach</a></li>
       </ul>
       <a class="brand" href="#top" aria-label="Symmetry, home"><img class="brand__mark" src="assets/img/logo.svg?v=4" alt="" width="136" height="39"></a>
       <ul class="nav__links nav__links--right">
-        <li><a href="#visit">Visit</a></li>
-        <li><a class="nav__book" href="#book">Book a consultation</a></li>
+        <li><a class="nav__book" href="#contact">Book a consultation</a></li>
       </ul>
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>
         <span class="nav__toggle-label">Menu</span>
@@ -38,9 +36,7 @@
     <div class="menu" id="menu" hidden data-menu>
       <ul>
         <li><a href="#treatments">Treatments</a></li>
-        <li><a href="#approach">Approach</a></li>
-        <li><a href="#visit">Visit</a></li>
-        <li><a href="#book">Book a consultation</a></li>
+        <li><a href="#contact">Book a consultation</a></li>
       </ul>
     </div>
   </header>
@@ -54,7 +50,7 @@
       <div class="split__cta" data-cta>
         <p class="split__intro">Medical skin care, considered injectables and body treatments, planned by doctors who listen first.</p>
         <div class="split__actions">
-          <a class="btn" href="#book">Book a consultation</a>
+          <a class="btn" href="#contact">Book a consultation</a>
           <a class="textlink" href="#treatments">See all treatments</a>
         </div>
       </div>
@@ -67,6 +63,17 @@
              alt="A woman in a long-sleeved, fitted cream gown with a draped hip, one hand on her waist, her long wavy hair falling across her face. The photograph is cut on a vertical line through her figure.">
         <!-- the opening of the article is set inside the outline of her missing half (filled by split.js) -->
         <div class="split__text" data-text></div>
+        <!-- the lines are strings: hover to play them. split-strings.js places and shows this switch -->
+        <button class="snd" type="button" data-sound aria-pressed="false" hidden>
+          <svg class="snd__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path class="snd__body" d="M3.5 7.75h2.9L10 4.6v10.8l-3.6-3.15H3.5z"/>
+            <path class="snd__wave" d="M12.9 7.4a3.7 3.7 0 0 1 0 5.2"/>
+            <path class="snd__wave snd__wave--2" d="M15.1 5.2a6.8 6.8 0 0 1 0 9.6"/>
+            <path class="snd__x" d="M13 8.2l3.6 3.6m0-3.6L13 11.8"/>
+          </svg>
+          <span class="snd__label" data-sound-label>Sound off</span>
+          <span class="snd__hint">Run your cursor across the lines</span>
+        </button>
       </div>
     </section>
 
@@ -91,11 +98,11 @@
         <header class="tx__head">
           <h2 id="treatments-title" class="section__title">Treatments</h2>
           <p class="section__lede">Every plan starts with a forty-minute consultation. We look at your skin, your health and your calendar, then recommend as little as will make a difference.</p>
-          <a class="textlink" href="#book">Book a consultation</a>
+          <a class="textlink" href="#contact">Book a consultation</a>
         </header>
         <ol class="tx">
           <li class="tx__item">
-            <a class="tx__link" href="#book">
+            <a class="tx__link" href="#contact">
               <span class="tx__num" aria-hidden="true">01</span>
               <span class="tx__body">
                 <h3 class="tx__name">Skin renewal</h3>
@@ -105,7 +112,7 @@
             </a>
           </li>
           <li class="tx__item">
-            <a class="tx__link" href="#book">
+            <a class="tx__link" href="#contact">
               <span class="tx__num" aria-hidden="true">02</span>
               <span class="tx__body">
                 <h3 class="tx__name">Lines &amp; volume</h3>
@@ -115,7 +122,7 @@
             </a>
           </li>
           <li class="tx__item">
-            <a class="tx__link" href="#book">
+            <a class="tx__link" href="#contact">
               <span class="tx__num" aria-hidden="true">03</span>
               <span class="tx__body">
                 <h3 class="tx__name">Laser &amp; light</h3>
@@ -125,7 +132,7 @@
             </a>
           </li>
           <li class="tx__item">
-            <a class="tx__link" href="#book">
+            <a class="tx__link" href="#contact">
               <span class="tx__num" aria-hidden="true">04</span>
               <span class="tx__body">
                 <h3 class="tx__name">Body contouring</h3>
@@ -135,7 +142,7 @@
             </a>
           </li>
           <li class="tx__item">
-            <a class="tx__link" href="#book">
+            <a class="tx__link" href="#contact">
               <span class="tx__num" aria-hidden="true">05</span>
               <span class="tx__body">
                 <h3 class="tx__name">Hormonal health</h3>
@@ -148,88 +155,52 @@
       </div>
     </section>
 
-    <!-- ============ APPROACH ============ -->
-    <section class="section approach" id="approach" aria-labelledby="approach-title">
-      <div class="wrap">
-        <h2 id="approach-title" class="approach__quote">We don’t erase time. We keep it kind.</h2>
-        <div class="principles">
-          <div class="principle">
-            <h3>Doctors first</h3>
-            <p>Every treatment is planned and performed by a physician. No upselling, no packages you didn’t ask for.</p>
-          </div>
-          <div class="principle">
-            <h3>Measured, not maximal</h3>
-            <p>We would rather you leave with less and come back pleased than leave with more and look done.</p>
-          </div>
-          <div class="principle">
-            <h3>For every chapter</h3>
-            <p>Your twenties, your fifties and everything between ask different things of your skin. So do we.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ VISIT / BOOK ============ -->
-    <section class="section book" id="book" aria-labelledby="book-title">
-      <div class="wrap book__grid">
-        <div class="book__intro" id="visit">
-          <h2 id="book-title" class="section__title">Begin with a conversation</h2>
-          <p class="section__lede">Tell us a little about what you’d like to change, or not change. A doctor will reply to suggest a time for your consultation.</p>
-          <dl class="visit">
-            <div><dt>Address</dt><dd>14 Rue Imaginaire<br>75008 Paris</dd></div>
-            <div><dt>Hours</dt><dd>Monday to Saturday<br>9:00 to 19:00</dd></div>
-            <div><dt>Telephone</dt><dd><a href="tel:+33100000000">+33 1 00 00 00 00</a></dd></div>
-          </dl>
-        </div>
-
-        <form class="form" data-form novalidate>
-          <div class="field">
-            <label for="f-name">Your name</label>
-            <input id="f-name" name="name" type="text" autocomplete="name" required>
-            <p class="field__error" id="f-name-err" hidden>Please tell us your name.</p>
-          </div>
-          <div class="field">
-            <label for="f-email">Email</label>
-            <input id="f-email" name="email" type="email" autocomplete="email" required>
-            <p class="field__error" id="f-email-err" hidden>Please enter an email address we can reply to.</p>
-          </div>
-          <div class="field">
-            <label for="f-topic">What would you like to talk about?</label>
-            <select id="f-topic" name="topic">
-              <option>I’m not sure yet</option>
-              <option>Skin renewal</option>
-              <option>Lines &amp; volume</option>
-              <option>Laser &amp; light</option>
-              <option>Body contouring</option>
-              <option>Hormonal health</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="f-note">Anything we should know <span class="field__opt">(optional)</span></label>
-            <textarea id="f-note" name="note" rows="3"></textarea>
-          </div>
-          <button class="btn btn--full" type="submit">Request a consultation</button>
-          <p class="form__done" role="status" data-form-status></p>
-        </form>
-      </div>
-    </section>
   </main>
 
-  <footer class="foot">
+  <footer class="foot" id="contact">
     <div class="wrap foot__grid">
       <a class="brand brand--foot" href="#top" aria-label="Symmetry, home"><img class="brand__mark" src="assets/img/logo.svg?v=4" alt="" width="136" height="39"></a>
       <p class="foot__line">Aesthetic medicine for every chapter.</p>
       <ul class="foot__links">
         <li><a href="#treatments">Treatments</a></li>
-        <li><a href="#approach">Approach</a></li>
-        <li><a href="#book">Book</a></li>
+        <li><a href="tel:+33100000000">Call to book</a></li>
       </ul>
+      <p class="foot__visit">14 Rue Imaginaire, 75008 Paris · Monday to Saturday, 9:00 to 19:00 · <a href="tel:+33100000000">+33 1 00 00 00 00</a></p>
       <p class="foot__small">© Symmetry. Template content: replace names, address and copy with your own.</p>
     </div>
   </footer>
 
+  <!-- credits: a glass floater, bottom left; opens on hover, click or focus (site.js) -->
+  <aside class="credit glass" data-credit aria-label="About this page">
+    <div class="credit__panel" id="credit-panel" data-credit-panel inert>
+      <div class="credit__clip">
+        <div class="credit__body">
+          <img class="credit__photo" src="assets/img/vako-portrait-480.webp" srcset="assets/img/vako-portrait-480.webp 480w, assets/img/vako-portrait-960.webp 960w" sizes="324px" width="480" height="480" alt="Vako Shvili" loading="lazy" decoding="async">
+          <h2 class="credit__title">Hey, I'm Vako!</h2>
+          <!-- TODO: link the YouTube video -->
+          <p>This project was showcased on my YouTube video. <a href="#" data-video>Here's a tutorial on how it was created.</a></p>
+          <p>This layout was inspired by beauty magazines that often feature more crazy layouts compared to web design. The idea about the text acting like strings on a harp was inspired by <a href="https://marinabudarina.github.io/chimes/" target="_blank" rel="noopener">Marina Budarina's Chimes</a>. Check her out, she's totally awesome!</p>
+          <ul class="credit__list">
+            <li><span>Strings physics</span><span class="credit__who">Inspired by <a href="https://codepen.io/shubniggurath/pen/ZYpjorm" target="_blank" rel="noopener">Liam Egan</a></span></li>
+            <li><span>Typeface</span><a href="https://displaay.net/typeface/reckless/" target="_blank" rel="noopener">Reckless by Displaay</a></li>
+            <li><span>Logo idea</span><a href="https://asymmetry.lt/" target="_blank" rel="noopener">Asymmetry, a friend's dental clinic</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <button class="credit__bar" type="button" aria-expanded="false" aria-controls="credit-panel" data-credit-toggle>
+      <img class="credit__avatar" src="assets/img/vako-avatar-96.webp" srcset="assets/img/vako-avatar-96.webp 1x, assets/img/vako-avatar-192.webp 2x" width="32" height="32" alt="">
+      <span class="credit__made">Made by Vako Shvili</span>
+      <span class="credit__more">Read more</span>
+      <span class="credit__icon" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M5 1v8M1 5h8"/></svg></span>
+    </button>
+  </aside>
+
   <script src="assets/js/figure-contour.js?v=6b23e85f"></script>
   <script src="assets/js/split.js?v=30"></script>
-  <script src="assets/js/site.js?v=3"></script>
+  <script src="assets/js/string-sound.js?v=1"></script>
+  <script src="assets/js/split-strings.js?v=7"></script>
+  <script src="assets/js/split-tune.js?v=7"></script>
+  <script src="assets/js/site.js?v=7"></script>
 </body>
 </html>

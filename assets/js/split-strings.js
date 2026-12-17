@@ -1,0 +1,558 @@
+/* Strings: every line of the silhouette text is a string, stretched from the cut to her outline.
+   Run the cursor across the lines and they vibrate like guitar strings, and sound.
+
+   Physics. The reference (Marina Budarina's "Chimes") hangs a cloth of characters from a roof:
+   Verlet particles joined by springs, held taut by gravity, loose at the bottom. Here the same idea
+   is turned on its side: the tension runs horizontally and both ends are tied, at the cut and at her
+   outline. Each line is a 1D wave equation (sideways movement only) solved with finite differences,
+   with as many small time steps per frame as stability needs, per-frame damping, and a "softening"
+   term that takes out the small kinks. Shorter strings vibrate faster, as on a guitar.
+
+   Drawing. A line at rest is the ordinary HTML line that split.js set. While it moves, it is
+   swapped for an SVG copy whose glyphs sit at exactly the positions measured from the HTML line,
+   each lifted (and a little tilted) by the string under it. When it settles, the HTML line returns.
+
+   Sound. assets/js/string-sound.js (Karplus–Strong plucked strings). Pitch follows the length of
+   the line, so her outline is the melody: high at the neck, low at the hips.
+
+   Settings. The "String settings" floater (assets/js/split-tune.js) lets visitors play with the feel
+   and the sound. split.html?tune adds every setting and "Copy settings", whose output pastes into
+   DEFAULTS below. */
+(function () {
+  'use strict';
+  const root = document.querySelector('[data-split]');
+  const stage = root && root.querySelector('[data-stage]');
+  const layer = root && root.querySelector('[data-text]');
+  if (!root || !stage || !layer) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const TUNE = /[?&]tune\b/.test(location.search);
+  const KEY = 'symmetry.strings.v1';
+  const MUTE_KEY = 'symmetry.sound';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+  // ---------- settings (the ?tune panel edits these live) ----------
+  const DEFAULTS = {
+    // feel
+    tension: 0.2,      // how tight the strings are: higher vibrates faster
+    damping: 0.9,      // share of movement kept each frame (as in the reference): closer to 1 rings longer
+    softening: 0.35,   // takes the small kinks out, so the string swings in one smooth curve
+    coupling: 0.1,     // 0: every line is its own string; higher: a moving line sets its neighbours going
+    maxSwing: 0.6,     // the furthest a string may swing, in line heights
+    tilt: 0,           // how much the letters lean with the slope of the string
+    // hand
+    mode: 'push',      // 'pluck': the cursor catches a string and lets it slip; 'push': a soft field, as in the reference
+    depth: 0.8,        // pluck: how far a string is drawn before it slips, in line heights
+    finger: 55,        // pluck: width of the fingertip, px
+    field: 60,         // push: radius of the field, px
+    strength: 4,       // push: how hard the field pushes
+    // sound
+    sound: true,
+    switch: 'neck',    // where the sound switch sits: 'crown' | 'neck' | 'cursor' | 'hem' (see "sound switch")
+    autoSound: true,   // the first click or tap anywhere turns the sound on (browsers need one)
+    volume: 0.4,
+    tone: 'harp',      // 'nylon' | 'steel' | 'harp'
+    ring: 1.2,         // how long a note rings, times the tone's own length
+    scale: 'minor',    // 'pentatonic' | 'major' | 'minor' | 'free'
+    root: 54,          // MIDI note of the longest line (54 = F#3)
+    spread: 0.85,      // 1: pitch exactly follows string length, as on a real instrument; 0: one note
+  };
+  const P = Object.assign({}, DEFAULTS);
+  if (TUNE) { try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ } }
+  // a mute lasts for this visit only: on the next one, the first click turns the sound on again
+  try { localStorage.removeItem(MUTE_KEY); if (sessionStorage.getItem(MUTE_KEY) === 'off') P.sound = false; } catch (e) { /* ignore */ }
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const SND = () => window.StringSound;
+
+  let S = [];               // one string per drawn line, top to bottom
+  let geo = null;           // the layout these strings were built for
+  let svg = null;
+  let enableAt = Infinity;  // after the lines have faded in
+  let running = false, lastT = 0, lastNote = 0;
+  const ptr = { x: 0, y: 0, px: 0, py: 0, t: 0, scroll: 0, valid: false };
+  const enabled = () => !reduce.matches && S.length > 0 && performance.now() >= enableAt;
+
+  // ---------- strings from the layout ----------
+  function build() {
+    const s = window.__split;
+    if (!s || !s.lines.length) return;
+    S.forEach(sleep);
+    if (!svg) {
+      svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'split__strings');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+    }
+    layer.appendChild(svg);        // split.js replaces the layer's children on every layout
+    svg.style.width = stage.clientWidth + 'px';
+    svg.style.height = stage.clientHeight + 'px';
+    const els = layer.querySelectorAll('.ln');
+    if (els.length !== s.lines.length) return;
+    // where the baseline sits inside a line box: measured once, the same for every line
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    els[0].firstElementChild.appendChild(probe);
+    const baseOff = probe.getBoundingClientRect().top - els[0].getBoundingClientRect().top;
+    probe.remove();
+    // pinned at the cut on the left, and just past the end of the line (her outline) on the right
+    const pinR = s.fs * 0.25;
+    S = s.lines.map((ln, i) => {
+      const x0 = s.Xc, x1 = s.left + ln.w + pinR, L = x1 - x0;
+      const n = clamp(Math.round(L / 5), 6, 160) + 1;
+      const base = s.ys[ln.k] + baseOff;
+      return {
+        i, el: els[i], x0, x1, L, n, dx: L / (n - 1), base, yc: base - s.fs * 0.33,
+        u: new Float32Array(n), v: new Float32Array(n), nb: null,
+        hold: null, active: false, text: null, glyphs: null, lastSound: 0,
+      };
+    });
+    geo = { fs: s.fs, lh: s.lh, w: stage.clientWidth, h: stage.clientHeight, Lmax: Math.max(...S.map((t) => t.L)) };
+    warm();
+    stageH = null;
+    placeSwitch();
+    if (enableAt === Infinity) {
+      enableAt = performance.now() + (document.documentElement.classList.contains('still') ? 0 : 2300);
+    }
+  }
+
+  // ---------- drawing a moving line ----------
+  /** Glyph positions as the browser set the HTML line (kerning and justification included). */
+  function measure(s) {
+    const lr = layer.getBoundingClientRect();
+    const range = document.createRange();
+    const walk = document.createTreeWalker(s.el, NodeFilter.SHOW_TEXT);
+    const out = [];
+    let node, prev = null;
+    while ((node = walk.nextNode())) {
+      const t = node.data;
+      for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (/\s/.test(ch)) { prev = null; continue; }
+        range.setStart(node, i); range.setEnd(node, i + 1);
+        const r = range.getBoundingClientRect();
+        // keep f-ligatures (fi, fl, ff, ft…) as one unit so the font can still form them
+        if (prev && /f$/.test(prev.ch) && /[fijlt]/.test(ch)) { prev.ch += ch; prev.w = r.right - lr.left - prev.x; continue; }
+        prev = { ch, x: r.left - lr.left, w: r.width, el: null, y: NaN };
+        out.push(prev);
+      }
+    }
+    return out;
+  }
+  function makeText(s) {
+    const t = document.createElementNS(NS, 'text');
+    s.glyphs.forEach((g) => {
+      const ts = document.createElementNS(NS, 'tspan');
+      ts.textContent = g.ch;
+      ts.setAttribute('x', g.x.toFixed(2));
+      ts.setAttribute('y', s.base.toFixed(2));
+      g.el = ts; g.y = s.base; g.rot = 0;
+      t.appendChild(ts);
+    });
+    return t;
+  }
+  function draw(s) {
+    const { u, dx, x0, n, base } = s, tilt = P.tilt;
+    for (const g of s.glyphs) {
+      const cx = g.x + g.w / 2;
+      const f = clamp((cx - x0) / dx, 0, n - 1.0001);
+      const j = f | 0, t = f - j;
+      const d = u[j] + (u[j + 1] - u[j]) * t;
+      if (tilt) {
+        const a = Math.atan((u[j + 1] - u[j]) / dx) * tilt;
+        const c = Math.cos(a), sn = Math.sin(a), half = g.w / 2;
+        const y = base + d - half * sn, deg = a * 57.29578;
+        if (Math.abs(y - g.y) < 0.03 && Math.abs(deg - g.rot) < 0.1) continue;
+        g.el.setAttribute('x', (cx - half * c).toFixed(2));
+        g.el.setAttribute('y', y.toFixed(2));
+        g.el.setAttribute('rotate', deg.toFixed(2));
+        g.y = y; g.rot = deg;
+      } else {
+        const y = base + d;
+        if (Math.abs(y - g.y) < 0.03 && !g.rot) continue;
+        if (g.rot) { g.el.setAttribute('x', g.x.toFixed(2)); g.el.removeAttribute('rotate'); g.rot = 0; }
+        g.el.setAttribute('y', y.toFixed(2));
+        g.y = y;
+      }
+    }
+  }
+  function wake(s) {
+    if (s.active) return;
+    if (!s.glyphs) s.glyphs = measure(s);
+    s.text = makeText(s);
+    svg.appendChild(s.text);
+    s.el.style.visibility = 'hidden';
+    s.active = true;
+    kick();
+  }
+  function sleep(s) {
+    if (!s.active) return;
+    s.active = false; s.hold = null;
+    s.u.fill(0); s.v.fill(0);
+    if (s.text) { s.text.remove(); s.text = null; }
+    s.el.style.visibility = '';
+  }
+
+  // ---------- physics ----------
+  function sample(o, x) {
+    const f = (x - o.x0) / o.dx;
+    if (f <= 0 || f >= o.n - 1) return 0;
+    const j = f | 0;
+    return o.u[j] + (o.u[j + 1] - o.u[j]) * (f - j);
+  }
+  /** The average displacement of the lines above and below, at this string's nodes. */
+  function neighbours(s) {
+    const out = s.nb || (s.nb = new Float32Array(s.n));
+    out.fill(0);
+    // a missing neighbour (the first and last lines) counts as a line at rest
+    for (const o of [S[s.i - 1], S[s.i + 1]]) if (o && o.active) for (let j = 0; j < s.n; j++) out[j] += 0.5 * sample(o, s.x0 + j * s.dx);
+    return out;
+  }
+  /** The fingertip holds the string at the cursor while a pluck is drawn back. */
+  function applyHold(s) {
+    const h = s.hold, u = s.u, v = s.v;
+    const r = Math.max(P.finger / 2, s.dx * 0.75);
+    const j0 = Math.max(1, Math.ceil((h.x - r - s.x0) / s.dx));
+    const j1 = Math.min(s.n - 2, Math.floor((h.x + r - s.x0) / s.dx));
+    for (let j = j0; j <= j1; j++) {
+      const d = Math.abs(s.x0 + j * s.dx - h.x) / r;
+      if (d >= 1) continue;
+      const w = 0.5 + 0.5 * Math.cos(Math.PI * d);
+      u[j] += (h.target - u[j]) * w;
+      v[j] *= 1 - w;
+    }
+  }
+  function step(dt) {
+    const maxU = P.maxSwing * geo.lh, soft = P.softening * 0.25;
+    const kc = P.coupling * 3000;
+    const woken = [];
+    for (const s of S) {
+      if (!s.active) continue;
+      const { n, dx, u, v } = s;
+      // wave speed: tension, a little slower on longer strings, and never faster than the eye can follow
+      const c = Math.min(2000 * P.tension * Math.sqrt(s.L / 300), 2 * s.L * 12);
+      const sub = Math.max(1, Math.ceil((c * dt) / (0.8 * dx)));
+      const h = dt / sub, k = (c * c) / (dx * dx);
+      const damp = Math.pow(P.damping, 60 * h);
+      const nb = kc > 0 ? neighbours(s) : null;
+      for (let q = 0; q < sub; q++) {
+        for (let j = 1; j < n - 1; j++) {
+          let a = k * (u[j - 1] - 2 * u[j] + u[j + 1]);
+          if (nb) a += kc * (nb[j] - u[j]);
+          v[j] = (v[j] + a * h) * damp;
+        }
+        for (let j = 1; j < n - 1; j++) u[j] += v[j] * h;
+        if (s.hold) applyHold(s);
+      }
+      // softening: velocity diffusion, which calms the short ripples and spares the long swing
+      if (soft > 0) {
+        let prev = v[0];
+        for (let j = 1; j < n - 1; j++) { const cur = v[j]; v[j] = cur + soft * (prev - 2 * cur + v[j + 1]); prev = cur; }
+      }
+      // and a light smoothing of the shape itself, so no letter-by-letter zigzag can linger
+      {
+        let prev = u[0];
+        for (let j = 1; j < n - 1; j++) { const cur = u[j]; u[j] = cur + 0.06 * (prev - 2 * cur + u[j + 1]); prev = cur; }
+      }
+      let peak = 0;
+      for (let j = 1; j < n - 1; j++) {
+        if (u[j] > maxU) { u[j] = maxU; v[j] = Math.min(0, v[j]); } else if (u[j] < -maxU) { u[j] = -maxU; v[j] = Math.max(0, v[j]); }
+        peak = Math.max(peak, Math.abs(u[j]));
+      }
+      if (kc > 0 && peak > 0.4) woken.push(S[s.i - 1], S[s.i + 1]);
+    }
+    woken.forEach((o) => { if (o && !o.active) wake(o); });
+  }
+  function settled(s) {
+    if (s.hold) return false;
+    let mu = 0, mv = 0;
+    for (let j = 1; j < s.n - 1; j++) { mu = Math.max(mu, Math.abs(s.u[j])); mv = Math.max(mv, Math.abs(s.v[j])); }
+    return mu < 0.12 && mv < 4;
+  }
+  function frame(t) {
+    const dt = clamp((t - lastT) / 1000, 1 / 240, 1 / 30);
+    lastT = t;
+    step(dt);
+    let any = false;
+    for (const s of S) {
+      if (!s.active) continue;
+      if (settled(s)) sleep(s); else { draw(s); any = true; }
+    }
+    if (any) requestAnimationFrame(frame); else running = false;
+  }
+  function kick() {
+    if (running) return;
+    running = true;
+    lastT = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- plucking ----------
+  /** The string drawn into a triangle with its peak at x, then let go. */
+  function pluckShape(s, x, amp) {
+    const jp = clamp((x - s.x0) / s.dx, 1, s.n - 2), last = s.n - 1;
+    for (let j = 0; j < s.n; j++) { s.u[j] = j <= jp ? (amp * j) / jp : (amp * (last - j)) / (last - jp); s.v[j] = 0; }
+    s.u[0] = s.u[last] = 0;
+  }
+  const SCALES = { pentatonic: [0, 2, 4, 7, 9], major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 3, 5, 7, 10] };
+  /** Pitch from the length of the line, as on an instrument, then onto a scale. */
+  function noteFor(s) {
+    const m = P.root + P.spread * 12 * Math.log2(geo.Lmax / s.L);
+    const sc = SCALES[P.scale];
+    if (!sc) return m;
+    const rel = m - P.root, oct = Math.floor(rel / 12), deg = rel - oct * 12;
+    let best = 0;
+    sc.concat(12).forEach((d) => { if (Math.abs(deg - d) < Math.abs(deg - best)) best = d; });
+    return P.root + oct * 12 + best;
+  }
+  /** Render every note this layout can play, a few at a time while the page is idle. */
+  function warm() {
+    const snd = SND();
+    if (!snd || !snd.running || !geo) return;
+    const todo = Array.from(new Set(S.map(noteFor)));
+    const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+    const run = (dl) => { while (todo.length && dl.timeRemaining() > 3) snd.prepare(todo.pop()); if (todo.length) idle(run); };
+    idle(run);
+  }
+  function sound(s, x, intensity, delay) {
+    const snd = SND();
+    if (!P.sound || !snd) return;
+    const now = performance.now();
+    if (now - s.lastSound < 60) return;
+    s.lastSound = now; lastNote = now;
+    snd.pluck({ id: s.i, midi: noteFor(s), intensity: clamp(intensity, 0.05, 1), pan: clamp((x / geo.w - 0.5) * 0.9, -0.6, 0.6), delay });
+  }
+  function letGo(s, speed) {
+    const h = s.hold;
+    if (!h) return;
+    s.hold = null;
+    const amp = Math.abs(h.target) / (P.depth * geo.lh);
+    sound(s, h.x, 0.25 + 0.55 * amp + Math.min(0.3, speed * 0.15), 0);
+  }
+  function letGoAll() { S.forEach((s) => letGo(s, 0)); }
+
+  // ---------- the hand ----------
+  function local(e) {
+    const r = stage.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+  function onMove(e) {
+    if (!enabled()) return;
+    const [x, y] = local(e);
+    const now = performance.now(), sc = window.scrollY;
+    const fresh = !ptr.valid || sc !== ptr.scroll;        // after a scroll, the old point means nothing
+    const dt = fresh ? 16 : Math.max(1, now - ptr.t);
+    Object.assign(ptr, { px: fresh ? x : ptr.x, py: fresh ? y : ptr.y, x, y, t: now, scroll: sc, valid: true });
+    if (y < -geo.lh * 4 || y > geo.h + geo.lh * 4) { letGoAll(); return; }
+    const speed = Math.hypot(x - ptr.px, y - ptr.py) / dt;   // px per ms
+    if (P.mode === 'push') push(speed); else pluckMove(speed, dt);
+  }
+  function pluckMove(speed, dt) {
+    const { px, py, x, y } = ptr;
+    const depth = P.depth * geo.lh;
+    // strings already under the finger follow it, until drawn too far or left behind
+    for (const s of S) {
+      if (!s.hold) continue;
+      const d = y - s.yc;
+      if (Math.abs(d) > depth || x < s.x0 + 2 || x > s.x1 - 2) letGo(s, speed);
+      else { s.hold.x = x; s.hold.target = d; }
+    }
+    if (py === y) return;
+    // strings crossed by this movement, in the order the cursor met them
+    const hits = [];
+    for (const s of S) {
+      if (s.hold || (py - s.yc) * (y - s.yc) > 0) continue;
+      const t = (s.yc - py) / (y - py), xc = px + (x - px) * t;
+      if (xc > s.x0 + 2 && xc < s.x1 - 2) hits.push({ s, t, xc });
+    }
+    hits.sort((a, b) => a.t - b.t);
+    let notes = 0;
+    for (const { s, t, xc } of hits) {
+      const d = y - s.yc;
+      wake(s);
+      if (Math.abs(d) >= depth) {
+        // the hand is already past: the string is caught and slips in the same instant (a strum)
+        pluckShape(s, xc, Math.sign(d) * depth);
+        if (notes++ < 8) sound(s, xc, 0.35 + Math.min(0.6, speed * 0.3), (t * Math.min(dt, 60)) / 1000);
+      } else {
+        s.hold = { x, target: d };
+      }
+    }
+  }
+  function push(speed) {
+    const { x, y, py } = ptr, r = P.field, r2 = r * r;
+    if (speed < 0.02) return;
+    const gain = P.strength * 30 * Math.min(1.5, speed * 2);
+    const now = performance.now();
+    for (const s of S) {
+      if (Math.abs(s.yc - y) > r + P.maxSwing * geo.lh) continue;
+      // the whole line bends one way, away from the cursor (or the way the cursor moves when it is
+      // right on the line). Choosing up or down point by point made the letters zigzag.
+      const ey = s.yc + sample(s, x) - y;
+      if (ey * ey >= r2) continue;
+      const dir = Math.abs(ey) > 1.5 ? Math.sign(ey) : Math.sign(y - py) || Math.sign(ey) || 1;
+      const fy = r2 - ey * ey;          // what is left of the field at the line's height
+      const j0 = Math.max(1, Math.floor((x - r - s.x0) / s.dx)), j1 = Math.min(s.n - 2, Math.ceil((x + r - s.x0) / s.dx));
+      let hit = false;
+      for (let j = j0; j <= j1; j++) {
+        const ex = s.x0 + j * s.dx - x;
+        if (ex * ex >= fy) continue;
+        if (!hit) { wake(s); hit = true; }
+        s.v[j] += dir * smooth(r2, 0, ex * ex + ey * ey) * gain;
+      }
+      if (hit && now - lastNote > 35) sound(s, x, 0.2 + 0.7 * (1 - (ey * ey) / r2), 0);
+    }
+  }
+  function onDown(e) {
+    if (!enabled() || e.button > 0) return;
+    const [x, y] = local(e);
+    let best = null;
+    for (const s of S) if (Math.abs(s.yc - y) < geo.lh * 0.7 && x > s.x0 + 2 && x < s.x1 - 2 && (!best || Math.abs(s.yc - y) < Math.abs(best.yc - y))) best = s;
+    if (!best) return;
+    wake(best);
+    best.hold = null;
+    pluckShape(best, x, P.depth * geo.lh * (y > best.yc ? -1 : 1));
+    sound(best, x, 0.8, 0);
+  }
+  window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointerdown', onDown, { passive: true });
+  document.addEventListener('pointerout', (e) => { if (!e.relatedTarget) { ptr.valid = false; letGoAll(); } });
+  window.addEventListener('blur', () => { ptr.valid = false; letGoAll(); });
+  window.addEventListener('scroll', () => { if (S.some((s) => s.hold)) letGoAll(); }, { passive: true });
+
+  // ---------- sound switch ----------
+  /* Four ways to show it, beside the strings (P.switch, or ?sound=crown|neck|cursor|hem):
+     crown:  speaker icon and label, bare, beside the first lines at the top of her head
+     neck:   a round glass button in the hollow beside her neck; the label shows on hover
+     cursor: a small tag that follows the cursor over the text while the sound is off,
+             plus an icon-only button beside the crown to turn it off again
+     hem:    an outlined pill under the last line, with a hint */
+  const btn = document.querySelector('[data-sound]');
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const qs = (location.search.match(/[?&]sound=(crown|neck|cursor|hem)\b/) || [])[1];
+  if (qs) P.switch = qs;
+  let tag = null, stageH = null;
+  const audible = () => !!(P.sound && SND() && SND().running);
+  function label() {
+    const on = audible();
+    if (!btn) { root.dispatchEvent(new CustomEvent('strings:sound', { detail: { on } })); return; }
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.querySelector('[data-sound-label]').textContent = on ? 'Sound on' : 'Sound off';
+    if (tag && on) tag.classList.remove('is-on');
+    root.dispatchEvent(new CustomEvent('strings:sound', { detail: { on } }));
+  }
+  function setSound(on, remember) {
+    P.sound = on;
+    if (remember) { try { sessionStorage.setItem(MUTE_KEY, on ? 'on' : 'off'); } catch (e) { /* ignore */ } }
+    if (on && SND()) SND().unlock().then(() => { label(); warm(); }); else label();
+  }
+  /** Furthest right the text reaches between two heights (stage px). */
+  function textRight(y0, y1) {
+    let r = 0;
+    for (const s of S) if (s.base > y0 && s.base - geo.fs < y1) r = Math.max(r, s.x1);
+    return r;
+  }
+  function placeSwitch() {
+    if (!btn) return;
+    const sp = window.__split;
+    const ok = !!(SND() && SND().supported && !reduce.matches && fine.matches && sp && sp.mode !== 'narrow' && S.length);
+    btn.hidden = !ok;
+    if (!ok) return;
+    const look = P.switch;
+    btn.setAttribute('data-look', look);
+    let x, y;
+    if (look === 'hem') {
+      const last = S[S.length - 1];
+      x = sp.left; y = last.base + geo.lh * 1.6;
+    } else if (look === 'neck') {
+      // her neck: the narrowest line between the chin and the shoulders
+      let neck = null;
+      for (const s of S) {
+        const f = (s.base - sp.top) / sp.H;
+        if (f > 0.1 && f < 0.22 && (!neck || s.x1 < neck.x1)) neck = s;
+      }
+      neck = neck || S[Math.floor(S.length / 6)];
+      y = neck.yc - 20; x = Math.max(neck.x1 + 14, textRight(y, y + 40) + 10);
+    } else {
+      y = S[0].base - geo.fs * 0.9;
+      x = textRight(y - 4, y + 26) + 22;
+    }
+    // the hero clips its overflow: make room under the last line for the hem pill
+    if (stageH == null) stageH = parseFloat(stage.style.height) || stage.clientHeight;
+    stage.style.height = (look === 'hem' ? Math.max(stageH, Math.ceil(y + 72)) : stageH) + 'px';
+    btn.style.left = x.toFixed(1) + 'px';
+    btn.style.top = y.toFixed(1) + 'px';
+    if (look === 'cursor' && !tag) {
+      tag = document.createElement('div');
+      tag.className = 'snd-tag';
+      tag.setAttribute('aria-hidden', 'true');
+      tag.innerHTML = btn.querySelector('svg').outerHTML + '<span>Click for sound</span>';
+      document.body.appendChild(tag);
+    }
+    if (tag) tag.classList.remove('is-on');
+  }
+  /** cursor look: the tag follows the cursor while it is over the text and the sound is off */
+  function moveTag(e) {
+    if (!tag) return;
+    let over = false;
+    if (P.switch === 'cursor' && !btn.hidden && !audible() && enabled()) {
+      const [x, y] = local(e);
+      for (const s of S) if (y > s.base - geo.lh && y <= s.base + geo.lh * 0.3) { over = x > s.x0 - 4 && x < s.x1 + 12; break; }
+    }
+    tag.classList.toggle('is-on', over);
+    if (over) tag.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`;
+  }
+  window.addEventListener('pointermove', moveTag, { passive: true });
+  if (btn) {
+    btn.addEventListener('click', () => setSound(!audible(), true));
+    fine.addEventListener && fine.addEventListener('change', placeSwitch);
+    label();
+  }
+  // browsers start sound only after a click, tap or key press
+  const gesture = (e) => {
+    if (!SND() || !P.sound || !P.autoSound || SND().running) return;
+    if (e.target && e.target.closest && e.target.closest('[data-sound], [data-sound-toggle]')) return;   // those switch it themselves
+    SND().unlock().then(() => { label(); warm(); });
+  };
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, gesture, { capture: true, passive: true }));
+  if (SND()) SND().set({ volume: P.volume, tone: P.tone, ring: P.ring });
+
+  // ---------- hooks ----------
+  root.addEventListener('split:layout', build);
+  if (window.__split) build();
+  reduce.addEventListener && reduce.addEventListener('change', () => { if (reduce.matches) S.forEach(sleep); });
+
+  /** Pluck every line from crown to hem, at the given fraction of its length (the panel's "Strum"). */
+  function strum(gapMs = 16, at = 0.6) {
+    if (!S.length) return;
+    S.forEach((s, k) => setTimeout(() => {
+      if (!S.includes(s)) return;
+      wake(s);
+      s.hold = null;
+      pluckShape(s, s.x0 + s.L * at, P.depth * geo.lh);
+      sound(s, s.x0 + s.L * at, 0.6, 0);
+    }, k * gapMs));
+  }
+  window.__strings = {
+    P, DEFAULTS, KEY,
+    get strings() { return S; },
+    get geo() { return geo; },
+    get enabled() { return enabled(); },
+    /** for tests: pluck line i at a fraction of its length by amp line heights */
+    pluck(i, at = 0.5, amp = 0.6) { const s = S[i]; if (!s) return; wake(s); pluckShape(s, s.x0 + s.L * at, amp * geo.lh); sound(s, s.x0 + s.L * at, 0.7, 0); },
+    wake: (i) => S[i] && wake(S[i]),
+    /** for tests: advance the physics by ms in 60 fps steps, without waiting for the screen */
+    tick(ms, fps = 60) { for (let t = 0; t < ms; t += 1000 / fps) { step(1 / fps); S.forEach((s) => { if (s.active && settled(s)) sleep(s); }); } S.forEach((s) => s.active && draw(s)); },
+    strum,
+    get audible() { return audible(); },
+    /** switch the sound, as the neck button does (remembered for this visit) */
+    setSound: (on) => setSound(on, true),
+    changed(k) {
+      if (k === 'sound') setSound(P.sound, false);
+      if (SND() && ['volume', 'tone', 'ring'].includes(k)) SND().set({ volume: P.volume, tone: P.tone, ring: P.ring });
+      if (['tone', 'ring', 'scale', 'root', 'spread'].includes(k)) warm();
+      if (k === 'mode') letGoAll();
+      if (k === 'switch') placeSwitch();
+    },
+  };
+})();

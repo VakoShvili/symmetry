@@ -60,3 +60,202 @@ html.still .split__photo { transition: none; }
 .js .split__head, .js .split__cta { opacity: 0; transition: opacity 1.2s .2s var(--ease); }
 .split.is-ready .split__head, .split.is-ready .split__cta { opacity: 1; }
 html.still .split__head, html.still .split__cta { transition: none; }
+
+/* ---------- strings: hover to play the lines (split-strings.js) ---------- */
+/* a moving line is drawn here in SVG; at rest the HTML line above shows instead */
+.split__strings { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: currentColor; }
+/* ---------- the sound switch: four looks to choose from (split-strings.js places it) ---------- */
+.snd {
+  position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0;
+  border: 0; background: none; color: var(--muted); cursor: pointer; white-space: nowrap;
+  font: 500 11px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase;
+  transition: opacity .9s var(--ease), color .25s, background-color .25s;
+}
+.snd[hidden] { display: none; }
+.js .snd { opacity: 0; }
+.split.is-ready .snd { opacity: 1; transition-delay: 1.6s, 0s, 0s; }
+html.still .snd { transition-delay: 0s; }
+.snd:hover, .snd[aria-pressed="true"] { color: var(--ink); }
+.snd__icon, .snd-tag svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.snd__wave { opacity: 0; transition: opacity .3s; }
+.snd[aria-pressed="true"] .snd__wave { opacity: 1; }
+.snd[aria-pressed="true"] .snd__x { opacity: 0; }
+.snd__hint { display: none; }
+
+/* neck: a round glass button in the hollow beside her neck; the label appears beside it on hover */
+.snd[data-look="neck"] {
+  width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; color: var(--ink);
+  background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), 0 0 0 1px rgba(23, 20, 18, .09), 0 10px 26px -10px rgba(23, 20, 18, .35);
+}
+.snd[data-look="neck"] .snd__label {
+  position: absolute; left: calc(100% + 12px); top: 50%; transform: translate(-4px, -50%);
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .35s var(--ease);
+}
+.snd[data-look="neck"]:hover .snd__label, .snd[data-look="neck"]:focus-visible .snd__label { opacity: 1; transform: translate(0, -50%); }
+.snd[data-look="neck"][aria-pressed="false"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(23, 20, 18, .28);
+  animation: snd-ring 3.2s var(--ease) infinite; pointer-events: none;
+}
+@keyframes snd-ring { 0% { transform: scale(1); opacity: .9; } 60%, 100% { transform: scale(1.75); opacity: 0; } }
+
+/* cursor: an icon-only button beside her crown; a tag follows the cursor over the text while the sound is off */
+.snd[data-look="cursor"] .snd__label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.snd-tag {
+  position: fixed; left: 0; top: 0; z-index: 90; display: flex; align-items: center; gap: 7px;
+  padding: 7px 12px 7px 9px; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap;
+  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase;
+  pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.snd-tag.is-on { opacity: 1; }
+.snd-tag svg { width: 15px; height: 15px; }
+.snd-tag .snd__wave { display: none; }
+
+/* hem: an outlined pill under the last line, with a hint */
+.snd[data-look="hem"] { padding: 10px 16px 10px 12px; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink); background: var(--paper); }
+.snd[data-look="hem"]:hover { border-color: var(--ink); }
+.snd[data-look="hem"] .snd__hint {
+  display: inline; margin-left: 4px; padding-left: 12px; border-left: 1px solid var(--rule);
+  font: 400 13px/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) { .snd::after { animation: none !important; } }
+
+/* ---------- string settings: a glass floater, bottom right (split-tune.js) ----------
+   closed: the lyre alone · hover: it widens to say "String settings" · click: the panel opens upward */
+.tune {
+  --w1: min(392px, calc(100vw - 2 * var(--m)));
+  position: fixed; right: var(--m); bottom: var(--fb); z-index: 81; width: 44px; max-width: var(--w1);
+  overflow: hidden; border-radius: 22px;
+  transition: width .6s var(--ease), background-color .4s, box-shadow .4s;
+}
+/* closed, it is only 44px wide: the open card's long shadow all but vanishes under it, so it takes the sound button's (beside her neck) */
+.tune:not(.is-open) { --glass-out: 0 0 0 1px rgba(23, 20, 18, .09), 0 10px 26px -10px rgba(23, 20, 18, .35); }
+@media (hover: hover) { .tune:not(.is-open):hover { width: var(--wp, 44px); } }
+.tune:not(.is-open):has(.tune__bar:focus-visible) { width: var(--wp, 44px); }
+.tune.is-open { width: var(--w1); background-color: var(--glass-open); }
+.tune__panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .6s var(--ease); }
+.tune.is-open .tune__panel { grid-template-rows: 1fr; }
+.tune__clip { min-height: 0; overflow: hidden; display: flex; justify-content: flex-end; }   /* grows to the left, like the floater */
+.tune__body {
+  flex: none; width: var(--w1); max-height: calc(100svh - var(--fb) - 44px - 72px); overflow: auto; overscroll-behavior: contain;
+  padding: 20px 18px 6px; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .5s var(--ease);
+}
+.tune.is-open .tune__body { opacity: 1; transform: none; transition: opacity .45s .15s, transform .6s .1s var(--ease); }
+
+/* the bar: icon at the right edge, the label revealed to its left */
+.tune__bar {
+  display: flex; flex-direction: row-reverse; align-items: center; width: 100%; height: 44px; margin: 0; padding: 0;
+  border: 0; background: none; color: inherit; cursor: pointer; white-space: nowrap; text-align: left;
+}
+.tune__icon { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; }
+.tune__icon > * { grid-area: 1 / 1; transition: opacity .3s, transform .5s var(--ease); }
+.tune__lyre { width: 21px; height: 21px; }
+.tune__x {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff;
+  opacity: 0; transform: rotate(-90deg) scale(.5);
+}
+.tune__x svg { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.tune.is-open .tune__lyre { opacity: 0; transform: rotate(90deg) scale(.5); }
+.tune.is-open .tune__x { opacity: 1; transform: none; }
+.tune__label {
+  flex: none; margin-right: auto; padding: 0 0 0 18px;
+  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; color: var(--ink);
+  opacity: 0; transition: opacity .3s;
+}
+@media (hover: hover) { .tune:hover .tune__label { opacity: 1; } }
+.tune.is-open .tune__label, .tune:has(.tune__bar:focus-visible) .tune__label { opacity: 1; }
+
+/* panel */
+.tune__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tune__title { margin: 2px 0 0; font: 200 34px/var(--serif-lh) var(--serif); font-variation-settings: "wdth" 100, "CNTR" 100; color: var(--ink); }
+.tune__sound {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; height: 32px; padding: 0 12px 0 9px; margin: 0;
+  border: 1px solid rgba(23, 20, 18, .18); border-radius: 999px; background: rgba(255, 255, 255, .55); color: var(--ink); cursor: pointer;
+  font: 500 10px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; transition: background-color .25s, color .25s, border-color .25s;
+}
+.tune__sound svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.tune__sound[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tune__sound[aria-pressed="true"] .snd__wave { opacity: 1; }
+.tune__sound[aria-pressed="true"] .snd__x { opacity: 0; }
+.tune__sound[hidden] { display: none; }
+.tune__lede { margin: 10px 0 0; font: 400 13.5px/1.5 var(--sans); color: var(--ink-2); }
+
+.tune__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 18px 0 2px; padding: 3px; border-radius: 999px; background: rgba(23, 20, 18, .06); }
+.tune__tab {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 34px; margin: 0; padding: 0 6px;
+  border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
+  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; transition: background-color .25s, color .25s, box-shadow .25s;
+}
+.tune__tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.tune__tab:hover { color: var(--ink); }
+.tune__tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(23, 20, 18, .12); }
+/* switching tabs: the panel eases to the new tab's height (split-tune.js) */
+.tune__panes { transition: height .45s var(--ease); }
+.tune__pane[hidden] { display: none; }
+
+.tune__sec { margin-top: 18px; }
+.tune__sec h3 { margin: 0 0 10px; font: 500 10px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.tune__sec [hidden] { display: none; }
+
+.tiles { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; }
+.tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; margin: 0; padding: 12px 12px 11px;
+  border: 1px solid rgba(23, 20, 18, .12); border-radius: 14px; background: rgba(255, 255, 255, .45); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+.tile:hover { border-color: rgba(23, 20, 18, .32); background: rgba(255, 255, 255, .75); }
+.tile[aria-checked="true"] { border-color: var(--ink); background: #fff; box-shadow: inset 0 0 0 .5px var(--ink); }
+.tile svg { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.tile__name { display: block; font: 500 13.5px/1.2 var(--sans); }
+.tile__note { display: block; margin-top: 3px; font: 400 11.5px/1.35 var(--sans); color: var(--muted); }
+.tiles--sm { gap: 6px; }
+.tiles--sm .tile { align-items: center; gap: 7px; padding: 10px 2px 9px; text-align: center; border-radius: 12px; }
+.tiles--sm .tile svg { width: 20px; height: 20px; stroke-width: 1.3; }
+.tiles--sm .tile__name { font-size: 12px; }
+.tiles + .tr, .tr + .tr { margin-top: 14px; }
+
+/* sliders: a hairline that fills with ink, a round thumb, a word at each end */
+.tr__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 400 13.5px/1.2 var(--sans); }
+.tr__top output { font: 400 12px/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tr input[type="range"] {
+  --p: 50%; -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 4px 0 0; padding: 0;
+  background: transparent; cursor: pointer;
+}
+.tr input[type="range"]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--p), rgba(23, 20, 18, .16) var(--p)); }
+.tr input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px; margin-top: -8px; border-radius: 50%;
+  background: #fff; border: 1px solid var(--ink); box-shadow: 0 2px 6px rgba(23, 20, 18, .18); transition: transform .2s var(--ease), box-shadow .2s;
+}
+.tr input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.tr input[type="range"]::-moz-range-track { height: 2px; border-radius: 2px; background: rgba(23, 20, 18, .16); }
+.tr input[type="range"]::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--ink); }
+.tr input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid var(--ink); box-shadow: 0 2px 6px rgba(23, 20, 18, .18); }
+.tr input[type="range"]:focus-visible { outline: none; }
+.tr input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(23, 20, 18, .16); }
+.tr input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(23, 20, 18, .16); }
+.tr__ends { display: flex; justify-content: space-between; margin-top: 1px; font: 400 11px/1 var(--sans); color: var(--muted); }
+
+.tune__check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font: 400 13.5px/1.3 var(--sans); cursor: pointer; }
+.tune__check input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+
+.tune__actions {
+  position: sticky; bottom: -6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px -18px 0; padding: 12px 18px 14px;
+  border-top: 1px solid rgba(23, 20, 18, .1); background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.tune__btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; margin: 0; padding: 0 14px;
+  border: 1px solid rgba(23, 20, 18, .2); border-radius: 999px; background: rgba(255, 255, 255, .6); color: var(--ink); cursor: pointer;
+  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; transition: background-color .2s, border-color .2s;
+}
+.tune__btn:hover { border-color: var(--ink); }
+.tune__btn--primary { padding-left: 12px; background: var(--ink); border-color: var(--ink); color: #fff; }
+.tune__btn--primary:hover { background: #000; }
+.tune__btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
+.tune__status { flex: 1 1 auto; min-width: 0; text-align: right; font: 400 11.5px/1.3 var(--sans); color: var(--muted); }
+.tune__json { display: block; width: 100%; height: 140px; margin: 8px 0; font: 11px/1.35 ui-monospace, monospace; }
+.tune__json[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tune, .tune__panel, .tune__body, .tune__icon > * { transition: none !important; } }
