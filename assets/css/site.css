@@ -33,7 +33,8 @@
   --serif-axes: "wdth" 100, "CNTR" 50;
   --serif-lh: 1.1;            /* all Reckless is set at 110% leading, with no tracking */
   --m: clamp(16px, 4.4vw, 64px);
-  --fb: clamp(16px, 1.8vw, 28px);   /* the floaters' distance from the bottom; sideways they line up with the nav (--m) */
+  --fb: clamp(16px, 1.8vw, 28px);   /* the floaters' distance from the bottom */
+  --fx: var(--m);                    /* the floaters' distance from the sides: in line with the nav here; split.css sets it to --fb */
   --ease: cubic-bezier(.16, 1, .3, 1);
   color-scheme: light;
 }
@@ -302,8 +303,8 @@ html.still .tl, html.still .figure { animation: none !important; transition: non
 }
 
 .credit {
-  --w1: min(360px, calc(100vw - 2 * var(--m)));
-  position: fixed; left: var(--m); bottom: var(--fb); z-index: 80; width: var(--w0, auto); max-width: var(--w1);
+  --w1: min(360px, calc(100vw - 2 * var(--fx)));
+  position: fixed; left: var(--fx); bottom: var(--fb); z-index: 80; width: var(--w0, auto); max-width: var(--w1);
   overflow: hidden; border-radius: 22px;
   transition: width .6s var(--ease), background-color .4s;
 }

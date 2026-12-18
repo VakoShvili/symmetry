@@ -1,10 +1,10 @@
 /* Version B hero: the photograph is cropped on one vertical line; the article recreates her
    other half. Layout is computed in assets/js/split.js; this file holds the type and states. */
 
-/* the page's side margin is the floaters' distance from the bottom (--fb, site.css), so the credits and
-   string settings sit as far from the sides as from the bottom. (Set here, not in site.css, so the
-   archived version A keeps its wider margin.) split.js reads it through a probe. */
-:root { --m: var(--fb); }
+/* the floaters (credits, string settings) sit as far from the sides as from the bottom (--fb, site.css);
+   the page content and nav keep the wider side margin (--m), which split.js reads through a probe.
+   (Set here, not in site.css, so the archived version A keeps its floaters in line with the nav.) */
+:root { --fx: var(--fb); }
 
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -137,8 +137,8 @@ html.still .snd { transition-delay: 0s; }
 /* ---------- string settings: a glass floater, bottom right (split-tune.js) ----------
    closed: the lyre alone · hover: it widens to say "String settings" · click: the panel opens upward */
 .tune {
-  --w1: min(392px, calc(100vw - 2 * var(--m)));
-  position: fixed; right: var(--m); bottom: var(--fb); z-index: 81; width: 44px; max-width: var(--w1);
+  --w1: min(392px, calc(100vw - 2 * var(--fx)));
+  position: fixed; right: var(--fx); bottom: var(--fb); z-index: 81; width: 44px; max-width: var(--w1);
   overflow: hidden; border-radius: 22px;
   transition: width .6s var(--ease), background-color .4s, box-shadow .4s;
 }
