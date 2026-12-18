@@ -105,7 +105,7 @@
             <h2 class="tune__title">Play the strings</h2>
             <button class="tune__sound" type="button" data-sound-toggle aria-pressed="false">${I.speaker}<span>Sound off</span></button>
           </div>
-          <p class="tune__lede">Every line of text beside her is a string, tied at the cut and at her outline. <span data-how></span></p>
+          <p class="tune__lede"><span data-what>Every line of text beside her is a string, tied at the cut and at her outline.</span> <span data-how></span></p>
           <div class="tune__tabs" role="tablist" aria-label="Settings"></div>
           <div class="tune__panes"></div>
           <div class="tune__actions">
@@ -227,6 +227,7 @@
       controls.forEach((c) => {
         const r = c.tiles ? tiles(c) : c.bool ? bool(c) : slider(c);
         if (c.mode) r.row.dataset.mode = c.mode;
+        r.k = c.k;
         rows.push(r);
         sec.appendChild(r.row);
       });
@@ -266,6 +267,8 @@
   function syncAll() {
     rows.forEach((r) => r.sync());
     rows.forEach((r) => { if (r.row.dataset.mode) r.row.hidden = r.row.dataset.mode !== P.mode; });
+    // letter tilt is for the text; the drawn motifs (motifs.html) have no letters to tilt
+    rows.forEach((r) => { if (r.k === 'tilt') r.row.hidden = api.textual === false; });
     // a touch screen has no cursor: there, scrolling plays the lines, and the cursor's settings are put away
     const scroll = api.scrolling, cursor = window.matchMedia('(hover: hover)').matches;
     panes.querySelectorAll('[data-when]').forEach((sec) => { sec.hidden = sec.dataset.when === 'scroll' ? !scroll : !cursor; });
@@ -286,6 +289,13 @@
     if (!quiet) syncAll();
   }
   syncAll();
+  // motifs.html: the lede says what the strings are drawn as
+  const what = root.querySelector('[data-what]');
+  stage.addEventListener('strings:motif', (e) => {
+    const m = e.detail.motif;
+    what.textContent = (m && m.lede) || 'Every line of text beside her is a string, tied at the cut and at her outline.';
+    syncAll();
+  });
 
   // ---------- sound (mirrors the switch beside her neck) ----------
   function soundLabel(on) {

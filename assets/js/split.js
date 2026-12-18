@@ -91,16 +91,44 @@
 
   // fragments: the unit the optimiser places. A word is one or more fragments.
   const ELL = '...';   // three full stops, the client's choice, where the article is cut
-  const frags = [];
-  words.forEach((w, wi) => {
-    const pts = w.pil ? [] : hyphenate(w.t);
-    let s = 0;
-    pts.concat([w.t.length]).forEach((e, k, arr) => {
-      const t = w.t.slice(s, e);
-      frags.push({ t, wi, end: k === arr.length - 1, pil: !!w.pil, explicit: t.endsWith('-') });
-      s = e;
+  /* Highlights (the "keywords" motif, motifs.html): a few phrases of the article, listed in data-highlights
+     on [data-article] and separated by "|", are set larger, each on lines of their own that run from the cut
+     to her outline like every other line. A single word is sized to reach her outline; a phrase is broken
+     over as few lines as it needs and justified. Each phrase is the first match after the one before it. */
+  const norm = (t) => t.toLowerCase().replace(/[^a-z]/g, '');
+  const HL = (article.getAttribute('data-highlights') || '').split('|')
+    .map((p) => p.trim().split(/\s+/).map(norm).filter(Boolean)).filter((p) => p.length);
+  const kwMode = () => HL.length > 0 && root.getAttribute('data-motif') === 'keywords';
+  function makeFrags(withKw) {
+    const hl = new Int16Array(words.length).fill(-1);
+    if (withKw) {
+      let from = 0;
+      HL.forEach((p, id) => {
+        for (let i = from; i + p.length <= words.length; i++) {
+          let ok = true;
+          for (let j = 0; j < p.length && ok; j++) ok = !words[i + j].pil && norm(words[i + j].t) === p[j];
+          if (!ok) continue;
+          for (let j = 0; j < p.length; j++) hl[i + j] = id;
+          from = i + p.length;
+          return;
+        }
+      });
+    }
+    const out = [];
+    words.forEach((w, wi) => {
+      const kw = hl[wi] >= 0, first = kw && (wi === 0 || hl[wi - 1] !== hl[wi]);
+      const pts = w.pil || kw ? [] : hyphenate(w.t);   // a highlighted word is never broken
+      let s = 0;
+      pts.concat([w.t.length]).forEach((e, k, arr) => {
+        const t = w.t.slice(s, e);
+        out.push({ t, wi, end: k === arr.length - 1, pil: !!w.pil, explicit: t.endsWith('-'), kw, hl: hl[wi], hs: first });
+        s = e;
+      });
     });
-  });
+    return out;
+  }
+  const FRAGS = { plain: makeFrags(false), kw: null };
+  let frags = FRAGS.plain;
 
   // ---------- her outline ----------
   const N = C.n, L = C.L, R = C.R, aspect = C.w / C.h;
@@ -272,7 +300,237 @@
       lines[k] = { a, b };
       b = a;
     }
-    return { lines, end, sp, nat, isHyph, cut, lastK, SG, SC };
+    return { lines, bigs: [], end, sp, nat, isHyph, cut, lastK, SG, SC };
+  }
+
+  // ---------- highlights: the same optimiser, where a phrase takes a band of lines of its own ----------
+  const meterKw = document.createElement('div');
+  meterKw.setAttribute('aria-hidden', 'true');
+  meterKw.className = 'split__meter split__meter--kw';
+  document.body.appendChild(meterKw);
+  /** widths per 100px in the highlights' face, at a given width axis (50 condensed … 150, its widest).
+      Measured at 20px, inside the range highlights are set at: Reckless has an optical size axis, so the
+      same words are a little wider small than large. */
+  function measureKw(strings, wd) {
+    meterKw.style.fontSize = '20px';
+    meterKw.style.fontVariationSettings = `"wdth" ${wd}, "CNTR" 100`;
+    const spans = strings.map((t) => { const e = document.createElement('span'); e.textContent = t; return e; });
+    meterKw.replaceChildren(...spans);
+    const out = new Map();
+    spans.forEach((e, i) => out.set(strings[i], e.getBoundingClientRect().width * 5));
+    meterKw.replaceChildren();
+    return out;
+  }
+  const WD_MIN = 50, WD_MAX = 150;
+  /* G: the band geometry from layout(): ys (row tops), wAt/wMax(y0, y1) (the room from the cut to her
+     outline, at its narrowest / widest between two heights) and cap(y, short) (the largest size allowed
+     for a band starting at y: 24px above the fold, a little more for a word or two below her hips). */
+  function setLinesKW(widths, fs, lh, G) {
+    const uniq = Array.from(new Set(frags.map((f) => f.t).concat(['xx', 'x x', '-', ELL])));
+    const W = measure(uniq, fs);
+    const sp = W.get('x x') - W.get('xx'), hy = W.get('-'), ell = W.get(ELL);
+    const F = frags.length;
+    const SW = new Float64Array(F + 1), SG = new Int32Array(F + 1), SC = new Int32Array(F + 1), KC = new Int32Array(F + 1);
+    for (let i = 0; i < F; i++) {
+      SW[i + 1] = SW[i] + W.get(frags[i].t);
+      SG[i + 1] = SG[i] + (frags[i].end ? 1 : 0);
+      SC[i + 1] = SC[i] + frags[i].t.length;
+      KC[i + 1] = KC[i] + (frags[i].kw ? 1 : 0);
+    }
+    const canBreak = (b) => !(frags[b - 1].end && frags[b - 1].pil);
+    const isHyph = (b) => b > 0 && b <= F && !frags[b - 1].end && !frags[b - 1].explicit;
+    const cut = (b) => b < F;
+    const nat = (a, b, last) => SW[b] - SW[a] + (SG[b - 1] - SG[a]) * sp +
+      (last && cut(b) ? ell : isHyph(b) ? hy : 0);
+    const lineCost = (a, b, w, last) => {
+      const gaps = SG[b - 1] - SG[a];
+      if (last && isHyph(b)) return Infinity;
+      const diff = w - nat(a, b, last);
+      let bad;
+      if (gaps === 0) {
+        if (diff < -0.5) return 1e9;
+        const r = diff / w;
+        bad = 40000 * r * r + 2500;
+      } else {
+        const r = diff >= 0 ? diff / (gaps * sp * 1.4) : diff / (gaps * sp * 0.25);
+        if (r < -1) return b - a <= 2 ? 1e9 : Infinity;
+        const rr = Math.min(Math.abs(r), 8);
+        bad = 100 * rr * rr * rr;
+      }
+      return (8 + bad) * (8 + bad) + (isHyph(b) ? (w < fs * 9 ? 600 : 2500) : 0);
+    };
+    // the phrases: where each starts and ends, and its words' widths at both ends of the width axis
+    const ph = [];
+    frags.forEach((f, i) => { if (f.kw) { if (!ph[f.hl]) ph[f.hl] = { a0: i, a1: i + 1 }; else ph[f.hl].a1 = i + 1; } });
+    const hw = Array.from(new Set(frags.filter((f) => f.kw).map((f) => f.t).concat(['xx', 'x x'])));
+    // each whole phrase too: the space between its words, as the browser sets it there
+    const phT = ph.map((P) => frags.slice(P.a0, P.a1).map((f) => f.t).join(' '));
+    const H50 = measureKw(hw.concat(phT), WD_MIN), HMX = measureKw(hw.concat(phT), WD_MAX);
+    const sp50 = H50.get('x x') - H50.get('xx'), spMX = HMX.get('x x') - HMX.get('xx');
+    ph.forEach((P, i) => {
+      const n = P.a1 - P.a0;
+      let a0 = 0, a1 = 0;
+      for (let j = P.a0; j < P.a1; j++) { a0 += H50.get(frags[j].t); a1 += HMX.get(frags[j].t); }
+      P.sp0 = n > 1 ? (H50.get(phT[i]) - a0) / (n - 1) : sp50;
+      P.sp1 = n > 1 ? (HMX.get(phT[i]) - a1) / (n - 1) : spMX;
+    });
+
+    const K = widths.length;
+    let lastK = -1;
+    widths.forEach((w, k) => { if (w > 0) lastK = k; });
+    // C[k][a]: the best cost with slots before k filled and fragments before a set
+    const C = [], FT = [], FA = [];
+    for (let k = 0; k <= K; k++) { C.push(new Float64Array(F + 1).fill(Infinity)); FT.push(new Int8Array(F + 1)); FA.push(new Int32Array(F + 1).fill(-1)); }
+    const bandAt = new Map();
+    C[0][0] = 0;
+    const relax = (k, b, c, t, a) => {
+      if (!(c < C[k][b])) return false;
+      C[k][b] = c; FT[k][b] = t; FA[k][b] = a;
+      return true;
+    };
+    /** A phrase at the start of slot k: g lines at size S over mm slots (so its lines keep to the grid of the
+        small lines), each line from the cut to her outline. For every way of
+        breaking it, the size is solved exactly: the range in which every line can be justified to her
+        outline, and in it the size nearest the one wanted. */
+    const PATS = [];   // PATS[n][g]: the ways to break n words into g lines (each line two words or more, unless n is 1)
+    function patterns(n, g) {
+      PATS[n] = PATS[n] || [];
+      if (PATS[n][g]) return PATS[n][g];
+      const out = [], min = n === 1 ? 1 : 2;
+      (function rec(i0, left, cur) {
+        if (left === 1) { if (n - i0 >= min) out.push(cur.concat([[i0, n]])); return; }
+        for (let i1 = i0 + min; i1 <= n - min * (left - 1); i1++) rec(i1, left - 1, cur.concat([[i0, i1]]));
+      })(0, g, []);
+      return (PATS[n][g] = out);
+    }
+    function band(k, a, base) {
+      const P = ph[frags[a].hl];
+      if (!P || P.a0 !== a) return;
+      const n = P.a1 - P.a0, short = n <= 2;
+      const w50 = [], wmx = [];
+      for (let i = P.a0; i < P.a1; i++) { w50.push(H50.get(frags[i].t)); wmx.push(HMX.get(frags[i].t)); }
+      const yTop = G.ys[k];
+      const cap = G.cap(yTop, short);
+      // a long phrase reads best at about one and a half times the text; a word or two as large as is allowed
+      const target = short ? cap : Math.min(cap, fs * (n > 5 ? 1.55 : 1.8));
+      const bestBy = new Map();   // the best band for each number of slots it takes
+      for (let g = 1; g <= Math.min(4, n); g++) {
+        const pats = patterns(n, g);
+        if (!pats.length) continue;
+        for (let mm = g; mm <= g * 3 && k + mm <= lastK; mm++) {     // keep clear of the last line (it carries the ellipsis)
+          let rows = true;
+          for (let j = 0; j < mm; j++) if (!(widths[k + j] > 0)) { rows = false; break; }
+          if (!rows) break;
+          const LH = (mm * lh) / g;
+          // line height 100–140% between a phrase's lines; a phrase on one line may have a little more air
+          const Shi = Math.min(LH, cap), Slo = Math.max(LH / (g === 1 ? 1.7 : 1.4), fs * 1.35);
+          if (Shi < Slo) continue;
+          // the room for each of its lines: the glyphs' height, at her narrowest across it
+          const Wl = [];
+          let edge = 0;
+          for (let j = 0; j < g; j++) {
+            const y0 = yTop + j * LH, wl = G.wAt(y0 + LH * 0.2, y0 + LH * 0.95);
+            Wl.push(wl);
+            edge += ((G.wMax(y0 + LH * 0.2, y0 + LH * 0.95) - wl) / fs) ** 2;
+          }
+          if (Wl.some((w) => !(w > fs * 3))) continue;
+          for (const pat of pats) {
+            // each line's natural width at 100px at both ends of the width axis, and its spaces
+            const L0 = [], L1 = [], G0 = [], G1 = [];
+            for (const [i0, i1] of pat) {
+              let a0 = 0, a1 = 0;
+              for (let i = i0; i < i1; i++) { a0 += w50[i]; a1 += wmx[i]; }
+              L0.push(a0); L1.push(a1); G0.push((i1 - i0 - 1) * P.sp0); G1.push((i1 - i0 - 1) * P.sp1);
+            }
+            // the sizes at which every line can reach her outline: through the width axis, then the spaces
+            // (from 80% of a space to two and a half); a word alone has only the width axis, and at its widest
+            // may stop a hair short (4%, a few px) where the size cap holds it back
+            let lo = Slo, hi = Shi;
+            for (let j = 0; j < g && lo <= hi; j++) {
+              const W = Wl[j];
+              if (G0[j] === 0) { lo = Math.max(lo, (96 * W) / L1[j]); hi = Math.min(hi, (100 * W) / L0[j]); }
+              else { lo = Math.max(lo, (100 * W) / (L1[j] + G1[j] * 2.5)); hi = Math.min(hi, (100 * W) / (L0[j] + G0[j] * 0.8)); }
+            }
+            if (lo > hi) continue;
+            // the sizes worth trying: the one wanted, and those at which a line sets with natural spaces
+            const cands = [clamp(target, lo, hi)];
+            for (let j = 0; j < g; j++) {
+              const W = Wl[j];
+              if (G0[j]) cands.push((100 * W) / (L0[j] + G0[j]), (100 * W) / (L1[j] + G1[j]));
+            }
+            let pick = null;
+            for (const S0 of cands) {
+              const S = clamp(S0, lo, hi);
+              if (pick && Math.abs(S - pick.S) < 0.05) continue;
+              // each line: the width axis where its spaces are natural, as near the others' as it can
+              const fws = [];
+              let c = 0, fsum = 0;
+              for (let j = 0; j < g; j++) {
+                const want = (100 * Wl[j]) / S;
+                const fw = clamp((want - L0[j] - G0[j]) / (L1[j] + G1[j] - L0[j] - G0[j] || 1), 0, 1);
+                fws.push(fw); fsum += fw;
+                const lw = L0[j] + (L1[j] - L0[j]) * fw, gw = G0[j] + (G1[j] - G0[j]) * fw;
+                if (gw === 0) { const sh = (Math.max(0, want - lw) * S) / 100 / fs; c += 64 + 2e4 * sh * sh; continue; }
+                const r = (want - lw - gw) / (want - lw - gw >= 0 ? gw * 1.2 : gw * 0.3);
+                const bad = 100 * Math.min(Math.abs(r), 8) ** 3;
+                c += (8 + bad) * (8 + bad);
+              }
+              const fm = fsum / g;
+              let spread = 0;
+              for (const fw of fws) spread += (fw - fm) ** 2;
+              const cost = base + 600 + c + 6000 * ((target - S) / fs) ** 2 + 2400 * fm * fm + 1.5e5 * spread + (3e4 * edge) / g + 800 * (g - 1);
+              if (!pick || cost < pick.cost) pick = { S, fws, cost };
+            }
+            const { S, fws, cost } = pick;
+            const prev = bestBy.get(k + mm);
+            if (prev && cost >= prev.cost) continue;
+            bestBy.set(k + mm, { cost, k, mm, g, S, LH, sp0: P.sp0, sp1: P.sp1, lines: pat.map(([i0, i1], j) => ({ i0: P.a0 + i0, i1: P.a0 + i1, fw: fws[j], W: Wl[j] })), a: P.a0 });
+          }
+        }
+      }
+      // the optimiser weighs each against the text around it
+      for (const [kEnd, bb] of bestBy) if (relax(kEnd, P.a1, bb.cost, 2, a)) bandAt.set(kEnd * (F + 1) + P.a1, bb);
+    }
+    for (let k = 0; k < K; k++) {
+      const w = widths[k], Ck = C[k];
+      for (let a = 0; a <= F; a++) {
+        const base = Ck[a];
+        if (base === Infinity) continue;
+        if (w <= 0) { relax(k + 1, a, base, 1, a); continue; }
+        if (a === F) continue;
+        if (frags[a].hs) band(k, a, base);
+        const prevHy = isHyph(a);
+        for (let b = a + 1; b <= F; b++) {
+          const minNat = SW[b] - SW[a] + (SG[b - 1] - SG[a]) * sp * 0.75;
+          if (minNat > w && b > a + 2) break;
+          if (!canBreak(b)) continue;
+          let c = lineCost(a, b, w, k === lastK);
+          if (c === Infinity) continue;
+          if (prevHy && isHyph(b)) c += 9000;
+          const nk = KC[b] - KC[a];
+          if (nk) c += 1e9 * nk;            // a highlight set small: only where no band can take it
+          relax(k + 1, b, base + c, 0, a);
+        }
+      }
+    }
+    let end = -1, best = Infinity;
+    for (let b = 1; b <= F; b++) {
+      if (C[K][b] === Infinity) continue;
+      const c = C[K][b] + (frags[b - 1].end ? 0 : 6000);
+      if (c < best) { best = c; end = b; }
+    }
+    if (end < 0) return null;
+    const lines = new Array(K).fill(null), bigs = [];
+    let k = K, b = end;
+    while (k > 0) {
+      const t = FT[k][b];
+      if (t === 1) { k--; continue; }
+      if (t === 0) { const a = FA[k][b]; lines[k - 1] = { a, b }; b = a; k--; continue; }
+      const g = bandAt.get(k * (F + 1) + b);
+      bigs.push(g);
+      b = g.a; k = g.k;
+    }
+    return { lines, bigs, end, sp, nat, isHyph, cut, lastK, SG, SC, H50, HMX, sp50, spMX };
   }
 
   const textChars = words.reduce((t, w) => t + w.t.length + 1, 0);
@@ -284,6 +542,8 @@
 
   // ---------- layout ----------
   function layout() {
+    frags = kwMode() ? (FRAGS.kw || (FRAGS.kw = makeFrags(true))) : FRAGS.plain;
+    const KW = frags !== FRAGS.plain && frags.some((f) => f.kw);
     const Wv = root.clientWidth, vh = window.innerHeight;
     const mode = Wv >= 1080 ? 'wide' : Wv >= 700 ? 'mid' : 'narrow';
     const margin = mProbe.getBoundingClientRect().width || clamp(Wv * 0.018, 16, 28);
@@ -320,6 +580,15 @@
       return { widths, ys };
     }
     let res = null, lh, gap, left, widths, ys;
+    /** what the highlights' optimiser needs to know about the room beside her (see setLinesKW) */
+    const stageTop = stage.getBoundingClientRect().top + window.scrollY;
+    const bandGeo = () => ({
+      ys,
+      wAt: (y0, y1) => { const r = rightEdge((y0 - top) / H, (y1 - top) / H); return r < 0 ? 0 : x + r * Wf - left; },
+      wMax: (y0, y1) => { let r = 0; for (let j = 0; j <= 8; j++) r = Math.max(r, shapeAt((y0 + ((y1 - y0) * j) / 8 - top) / H)); return x + r * Wf - left; },
+      // 24px at most above the fold; below it and past her hips, a word or two may be a little larger
+      cap: (y, short) => ((y - top) / H > 0.5 && stageTop + y > vh && short ? Math.min(40, fs * 3.4) : Math.min(24, fs * (short ? 2.4 : 2.2))),
+    });
     // never set the article so small that it runs out before the hem: every line must be full.
     // capacity ∝ 1/fs² (lines get shorter and fewer), so solve for the size that just overfills her
     {
@@ -333,7 +602,7 @@
       gap = Math.round(fs * 0.5);
       left = Xc + gap;
       ({ widths, ys } = slots());
-      res = setLines(widths, fs);
+      res = KW ? setLinesKW(widths, fs, lh, bandGeo()) : setLines(widths, fs);
     }
     fs -= 0.5;
     if (!res) return;
@@ -347,7 +616,33 @@
     layer.style.cssText = `font-size:${fs}px;line-height:${lh}px`;
     const frag = document.createDocumentFragment();
     const drawn = [];
-    res.lines.forEach((ln, k) => {
+    const bigAt = new Map(res.bigs.map((g) => [g.k, g]));
+    res.lines.forEach((ln0, k) => {
+      const big = bigAt.get(k);
+      if (big) {
+        // a highlight: its lines at their own size, each from the cut to her outline
+        big.lines.forEach((bl, j) => {
+          const el = document.createElement('div');
+          el.className = 'ln ln--kw';
+          const span = document.createElement('span');
+          let nw = 0;
+          for (let i = bl.i0; i < bl.i1; i++) {
+            const t = frags[i].t;
+            span.append(t);
+            if (i < bl.i1 - 1) span.append(' ');
+            nw += ((res.H50.get(t) + (res.HMX.get(t) - res.H50.get(t)) * bl.fw) * big.S) / 100;
+          }
+          el.appendChild(span);
+          const gaps = bl.i1 - bl.i0 - 1, sw = ((big.sp0 + (big.sp1 - big.sp0) * bl.fw) * big.S) / 100;
+          const ws = gaps ? (bl.W - nw - gaps * sw) / gaps : 0;
+          const wd = WD_MIN + (WD_MAX - WD_MIN) * bl.fw;
+          el.style.cssText = `left:${left.toFixed(2)}px;top:${(ys[k] + j * big.LH).toFixed(2)}px;font-size:${big.S.toFixed(2)}px;` +
+            `line-height:${big.LH.toFixed(2)}px;word-spacing:${ws.toFixed(3)}px;font-variation-settings:"wdth" ${wd.toFixed(2)}, "CNTR" 100;--i:${Math.min(drawn.length, 90)}`;
+          frag.appendChild(el);
+          drawn.push({ el, span, big, bl, w: bl.W, ls: 0, ws, gaps, k, chars: span.textContent.length, left, x0: Xc });
+        });
+      }
+      const ln = ln0;
       if (!ln) return;
       const { a, b } = ln;
       const el = document.createElement('div');
@@ -386,6 +681,37 @@
     drawn.forEach((d) => {
       if (d.gaps > 0) { d.ws += (d.w - d.got) / d.gaps; d.el.style.wordSpacing = d.ws.toFixed(3) + 'px'; }
     });
+    // a highlighted word alone on its line reaches her outline through the width axis: two measured steps
+    drawn.forEach((d) => {
+      if (!d.big || d.gaps) return;
+      const t = d.span.textContent, S = d.big.S;
+      const set = (fw) => { d.bl.fw = clamp(fw, 0, 1); d.el.style.fontVariationSettings = `"wdth" ${(WD_MIN + (WD_MAX - WD_MIN) * d.bl.fw).toFixed(2)}, "CNTR" 100`; return d.span.getBoundingClientRect().width; };
+      let f0 = d.bl.fw, g0 = d.got, slope = ((res.HMX.get(t) - res.H50.get(t)) * S) / 100 || 1;
+      for (let it = 0; it < 2 && Math.abs(d.w - g0) > 0.3; it++) {
+        const f1 = clamp(f0 + (d.w - g0) / slope, 0, 1);
+        if (Math.abs(f1 - f0) < 1e-4) break;
+        const g1 = set(f1);
+        if (Math.abs(g1 - g0) > 0.05) slope = (g1 - g0) / (f1 - f0);
+        f0 = f1; g0 = g1;
+      }
+      d.got = g0;
+    });
+    // highlights: where each line's baseline sits, for its string
+    if (res.bigs.length) {
+      const baseOf = (el) => {
+        const p = document.createElement('span');
+        p.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        el.firstElementChild.appendChild(p);
+        const off = p.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        p.remove();
+        return off;
+      };
+      drawn.forEach((d) => {
+        if (!d.big) return;
+        d.base = parseFloat(d.el.style.top) + baseOf(d.el);
+        if (!d.gaps) d.w = d.got;
+      });
+    }
 
     // the article is decorative: whatever does not fit inside her outline is simply not shown
     const endTok = res.end >= frags.length ? words.length : frags[res.end - 1].wi + 1;
@@ -421,10 +747,31 @@
     root.setAttribute('data-split-mode', mode);
     window.__split = {
       mode, x, top, Wf, H, crop, Xc, left, fs, lh, widths, ys, endTok, total: words.length,
-      lines: drawn.map((d) => ({ k: d.k, w: d.w, ws: d.ws, ls: d.ls, gaps: d.gaps, text: d.span.textContent })),
+      lines: drawn.map((d) => {
+        const o = { k: d.k, w: d.w, ws: d.ws, ls: d.ls, gaps: d.gaps, text: d.span.textContent };
+        // a highlight's line: where it starts and where its string is tied, its size and baseline
+        if (d.left != null) Object.assign(o, { left: d.left, x0: d.x0 });
+        if (d.big) Object.assign(o, { kw: true, fs: d.big.S, base: d.base, weight: d.big.S / fs });
+        return o;
+      }),
       sp: res.sp,
       /** her right-hand outline (px from the stage's left) between two heights, or null */
       rightAt: (ya, yb) => { const r = rightEdge((ya - top) / H, (yb - top) / H); return r < 0 ? null : x + r * Wf; },
+      /** Rows for a motif drawn instead of the text (motifs.html): one every `pitch` px from crown to hem,
+          each from the cut (plus `gap`) to her outline. `inset`: the row's half-thickness, so a thick row
+          ends where the outline is narrowest across it. */
+      slotsFor(pitch, o = {}) {
+        const gp = o.gap != null ? o.gap : gap, inset = o.inset || 0, minW = o.minW != null ? o.minW : 3;
+        const f0 = Math.max(TOP, SHAPE[0][0]), f1 = Math.max(BOT, SHAPE[SHAPE.length - 1][0]);
+        const out = [];
+        for (let y = top + f0 * H + pitch * 0.5; y <= top + f1 * H; y += pitch) {
+          const r = rightEdge((y - inset - top) / H, (y + inset - top) / H);
+          if (r < 0) continue;
+          const x0 = Xc + gp, x1 = x + r * Wf - (o.end || 0);
+          if (x1 - x0 >= minW) out.push({ y, x0, x1 });
+        }
+        return out;
+      },
     };
     root.dispatchEvent(new CustomEvent('split:layout'));
   }
