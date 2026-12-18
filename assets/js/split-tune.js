@@ -15,6 +15,9 @@
   const START = api.START || DEFAULTS;   // this device's starting values (a touch screen starts quieter)
   const TUNE = /[?&]tune\b/.test(location.search);
   const SND = () => window.StringSound;
+  // what the strings are drawn as (split-motifs.js; kept by motif-switcher.js)
+  const MOT = window.SplitMotifs;
+  const MIDS = MOT ? MOT.order.filter((id) => MOT.list[id]) : [];
 
   // ---------- icons (hairline) ----------
   const svg = (body, vb = 24) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -106,6 +109,7 @@
             <button class="tune__sound" type="button" data-sound-toggle aria-pressed="false">${I.speaker}<span>Sound off</span></button>
           </div>
           <p class="tune__lede"><span data-what>Every line of text beside her is a string, tied at the cut and at her outline.</span> <span data-how></span></p>
+          ${MIDS.length > 1 ? '<section class="tune__sec tune__look"><h3 id="tune-look">Drawn as</h3><div class="tiles tiles--sm" role="radiogroup" aria-labelledby="tune-look"></div></section>' : ''}
           <div class="tune__tabs" role="tablist" aria-label="Settings"></div>
           <div class="tune__panes"></div>
           <div class="tune__actions">
@@ -289,11 +293,40 @@
     if (!quiet) syncAll();
   }
   syncAll();
-  // motifs.html: the lede says what the strings are drawn as
+  // ---------- drawn as: the text, silk or shimmer ----------
   const what = root.querySelector('[data-what]');
+  const look = root.querySelector('.tune__look .tiles');
+  let lookBtns = [];
+  if (look) {
+    look.style.setProperty('--n', MIDS.length);
+    lookBtns = MIDS.map((id) => {
+      const m = MOT.list[id];
+      const b = el('button', 'tile', `<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">${m.icon}</svg><span class="tile__text"><span class="tile__name">${m.name}</span></span>`);
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.v = id;
+      b.addEventListener('click', () => { if (window.__motifs) window.__motifs.choose(id); syncLook(); });
+      look.appendChild(b);
+      return b;
+    });
+    look.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const i = (MIDS.indexOf(stage.getAttribute('data-motif')) + d + MIDS.length) % MIDS.length;
+      lookBtns[i].click(); lookBtns[i].focus();
+    });
+  }
+  function syncLook() {
+    const cur = stage.getAttribute('data-motif') || MIDS[0];
+    lookBtns.forEach((b) => { const on = b.dataset.v === cur; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  }
+  syncLook();
+  // the lede says what the strings are drawn as
   stage.addEventListener('strings:motif', (e) => {
     const m = e.detail.motif;
     what.textContent = (m && m.lede) || 'Every line of text beside her is a string, tied at the cut and at her outline.';
+    syncLook();
     syncAll();
   });
 

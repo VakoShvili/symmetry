@@ -1,12 +1,13 @@
 /* Motifs: what the strings beside her are drawn as (motifs.html, with the switcher in motif-switcher.js).
 
-   Each entry is one motif. "article" and "keywords" are the text that split.js sets; every other motif
+   Each entry is one motif. "article" is the text that split.js sets; every other motif
    is drawn on a canvas by split-strings.js, which owns the strings themselves: the physics, the hand,
    scrolling, the sound and the settings are the same whatever the strings look like.
 
    A canvas motif gives:
      pitch(split)        the distance between its rows, px
-     slot(split, pitch)  options for split.js's slotsFor: gap at the cut, inset (half a row's thickness), minW
+     slot(split, pitch)  options for split.js's slotsFor: gap at the cut, inset (half a row's thickness), minW,
+                         crown (round the top of her head: rows start a little lower, short, and widen)
      extent(geo)         how far it draws around a row, px
      build(S, env, split) once per layout: anything it wants to keep on each string (s.m)
      draw(ctx, S, env)   every frame it is shown; s.base is the row's height, env.u(s, x) the string's
@@ -89,49 +90,10 @@
 
   // ---------- the text ----------
   list.article = {
-    name: 'Article',
+    name: 'Text',
     icon: '<path d="M3 5h14M3 8.3h14M3 11.6h14M3 14.9h8.5"/>',
     lede: 'Every line of text beside her is a string, tied at the cut and at her outline.',
   };
-  list.keywords = {
-    name: 'Keywords',
-    icon: '<path d="M2.6 14.2 5.5 5.8l2.9 8.4M3.6 11.4h3.8"/><path d="M10.6 7.4H17M10.6 10.6H17M10.6 13.8H17"/>',
-    lede: 'Every line of text beside her is a string, tied at the cut and at her outline. The large words are heavy strings, and sound low.',
-  };
-
-  // ---------- Harp: plain strings, as on a concert harp ----------
-  list.harp = {
-    name: 'Harp',
-    icon: '<path d="M3 4.6h7.5M3 8.2h12M3 11.8h14M3 15.4h10.5"/>',
-    lede: 'Every line beside her is a harp string, tied at the cut and at her outline: long and low at the hips, short and high at the neck. The rose ones are the Cs, as on a concert harp.',
-    pitch: (s) => s.lh * 0.6,
-    slot: (s) => ({ gap: Math.round(s.fs * 0.5), minW: 2 }),
-    extent: () => 4,
-    build(S, env) {
-      const Lm = env.geo.Lmax;
-      S.forEach((s) => {
-        const r = s.L / Lm;
-        // bass strings are thicker
-        s.m = { w: 0.35 + 0.95 * Math.pow(r, 1.6), c: s.i % 7 === 0, f: s.i % 7 === 3 };
-      });
-    },
-    draw(c, S, env) {
-      c.lineCap = 'round';
-      for (const s of S) {
-        if (!env.near(s, 40)) continue;
-        const rv = env.reveal(s);
-        if (rv <= 0) continue;
-        const xe = s.x0 + s.L * rv;
-        c.beginPath();
-        if (s.active) curve(c, points(s, env, xe, 3));
-        else { c.moveTo(s.x0, s.base); c.lineTo(xe, s.base); }
-        c.lineWidth = s.m.w;
-        c.strokeStyle = s.m.c ? 'rgba(168,78,62,.95)' : s.m.f ? 'rgba(23,26,38,.95)' : 'rgba(61,56,51,.72)';
-        c.stroke();
-      }
-    },
-  };
-
   // ---------- Silk: fine threads draped like her gown ----------
   /** the drape: a broad fold falling across her, a finer one against it and a ripple, all breathing slowly.
       Where the threads crowd together the silk is in shadow; where they part, it catches the light. */
@@ -147,29 +109,31 @@
       0.0036 * H * Math.sin(TAU * (-1.7 * X + 13.5 * Y) + 1.9 - 0.26 * t) +
       0.0013 * H * Math.sin(TAU * (2.9 * X + 27 * Y) + 4.2 + 0.47 * t));
   }
+  /** the top of her head for the line motifs: from just below her hair at the cut, rounding out to her outline */
+  const CROWN = { drop: 0, depth: 0.05 };
   list.silk = {
     name: 'Silk',
     idle: true,
     icon: '<path d="M2.5 6.2c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0M2.5 10c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0M2.5 13.8c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0"/>',
-    lede: 'Every line beside her is a silk thread, tied at the cut and at her outline, and draped like her gown below the shoulders. They breathe a little on their own.',
+    lede: 'Every line beside her is a silk thread, tied at the cut and at her outline, and draped like her gown from her brow down. They breathe a little on their own.',
     smooth: 0.3,    // rounder bends than the text: see split-strings.js
     pitch: (s) => Math.max(3, s.lh * 0.36),
-    slot: (s) => ({ gap: Math.round(s.fs * 0.25), minW: 2 }),
+    slot: (s) => ({ gap: Math.round(s.fs * 0.25), minW: 2, crown: CROWN }),
     extent: (g) => g.lh * 1.2,
     build(S, env, sp) {
       this.sp = sp;
-      // her head and neck stay still, so their outline holds: the drape starts on the shoulders, where
-      // the rows widen out after the narrowest one at her neck
+      // the top of her head stays still, so its round outline holds; the drape comes in at her brow
+      // (about two fifths of the way from her crown to the narrowest row at her neck) and runs on down
       const Lm = env.geo.Lmax;
       let neck = null;
       S.forEach((s) => {
         const Y = (s.base - sp.top) / sp.H;
         if (Y > 0.05 && Y < 0.32 && (!neck || s.L < neck.L)) neck = { L: s.L, Y };
       });
-      const Yn = neck ? neck.Y : 0.15;
+      const Yc = (S[0].base - sp.top) / sp.H, Yn = neck ? neck.Y : 0.15, Yb = Yc + 0.4 * (Yn - Yc);
       S.forEach((s) => {
         const Y = (s.base - sp.top) / sp.H;
-        s.m = { Y, a: smooth(Yn + 0.012, Yn + 0.09, Y) * smooth(0.12 * Lm, 0.45 * Lm, s.L), ti: Math.min(0.22 * s.L, 30), to: Math.min(0.3 * s.L, 64) };
+        s.m = { Y, a: smooth(Yb - 0.012, Yb + 0.018, Y) * smooth(0.12 * Lm, 0.45 * Lm, s.L), ti: Math.min(0.22 * s.L, 30), to: Math.min(0.3 * s.L, 64) };
       });
     },
     restAt(s, x, env) { return this.sp ? drape(s, x, env.t, this.sp) : 0; },
@@ -205,10 +169,13 @@
     icon: '<g fill="currentColor" stroke="none"><circle cx="3.6" cy="6.2" r=".75"/><circle cx="6.6" cy="12.6" r=".75"/><circle cx="11.4" cy="16" r=".8"/><circle cx="3.8" cy="15.6" r=".55"/><circle cx="8.6" cy="4.2" r=".55"/><circle cx="16.4" cy="15.2" r=".55"/><circle cx="9.6" cy="9.4" r=".5"/></g><path d="M14.4 3.6v6.6M11.1 6.9h6.6"/>',
     lede: 'Every line beside her is a drift of powder, densest where it meets her and fading towards her edge. Run the cursor through it and the specks part around it, then settle back.',
     pitch: (s) => s.lh * 0.78,
-    slot: (s) => ({ gap: Math.round(s.fs * 0.35), minW: 4 }),
+    slot: (s) => ({ gap: Math.round(s.fs * 0.35), minW: 4, crown: CROWN }),
     extent: (g) => g.pitch * 1.3 + 48,
     build(S, env, sp) {
       const p = env.geo.pitch, sig = p * 0.4, rnd = rng(23), ph = photo(sp);
+      // where a speck may sit: inside her outline at its own height, round head included (a speck is
+      // scattered above and below its row, and the row's end alone let them spill past her head)
+      const edge = sp.edgeFor ? sp.edgeFor(this.slot(sp)) : null;
       this.p = p; this.S = S; this.h = null; this.awake = new Set();
       this.cut = (sp.Xc != null ? sp.Xc : Math.min(...S.map((s) => s.x0)) - 4) - 0.5;
       this.box = { x0: Math.min(...S.map((s) => s.x0)), x1: Math.max(...S.map((s) => s.x1)), y0: S[0].base, y1: S[S.length - 1].base };
@@ -223,6 +190,7 @@
           if (ph) { const c = ph.at(x, s.base); if (c) dens *= 0.78 + 0.45 * (1 - (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255); }
           if (rnd() > dens) continue;
           const y = clamp(gauss(rnd) * sig, -p * 1.2, p * 1.2);
+          if (edge) { const e = edge(s.base + y); if (e == null || x > e - 0.5) continue; }
           if (rnd() < 0.028) { gi.push(xs.length); xs.push(x); ys.push(y); rs.push(1.6 + rnd() * 2.2); ks.push(255); gp.push(rnd() * TAU); continue; }
           xs.push(x); ys.push(y); rs.push(0.3 + 0.8 * Math.pow(rnd(), 2.6)); ks.push((rnd() * 5) | 0); gp.push(0);
         }
@@ -351,7 +319,7 @@
   };
 
   window.SplitMotifs = {
-    order: ['keywords', 'harp', 'silk', 'shimmer', 'article'],
+    order: ['article', 'silk', 'shimmer'],
     list,
   };
 })();

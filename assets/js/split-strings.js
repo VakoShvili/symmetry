@@ -413,10 +413,12 @@
         let prev = v[0];
         for (let j = 1; j < n - 1; j++) { const cur = v[j]; v[j] = cur + soft * (prev - 2 * cur + v[j + 1]); prev = cur; }
       }
-      // and a light smoothing of the shape itself, so no letter-by-letter zigzag can linger
-      {
+      // and a light smoothing of the shape itself, so no letter-by-letter zigzag can linger. In passes of
+      // at most 0.2: a single pass above 0.25 overshoots a point-to-point zigzag (flips it rather than
+      // flattening it), and with the string's own motion that feeds it until it fills the row (silk did)
+      for (let p = Math.ceil(sm / 0.2), f = sm / p; p > 0; p--) {
         let prev = u[0];
-        for (let j = 1; j < n - 1; j++) { const cur = u[j]; u[j] = cur + sm * (prev - 2 * cur + u[j + 1]); prev = cur; }
+        for (let j = 1; j < n - 1; j++) { const cur = u[j]; u[j] = cur + f * (prev - 2 * cur + u[j + 1]); prev = cur; }
       }
       let peak = 0;
       if (sm > 0.06) {
@@ -725,14 +727,26 @@
       const last = S[S.length - 1];
       x = sp.left; y = last.base + geo.lh * 1.6;
     } else if (look === 'neck') {
-      // her neck: the narrowest line between the chin and the shoulders
-      let neck = null;
-      for (const s of S) {
-        const f = (s.base - sp.top) / sp.H;
-        if (f > 0.1 && f < 0.22 && (!neck || s.x1 < neck.x1)) neck = s;
+      // the hollow beside her neck, under the chin and above the shoulder: the height where the button,
+      // with a little air round it, comes closest to her outline; centred in that hollow when it is taller
+      // than the button needs. (It used to hang off the narrowest line, which on a 1440 screen put it low
+      // and out past the hollow.)
+      const B = btn.offsetWidth || 40, ax = 12, ay = Math.max(8, geo.lh * 0.5), st = 2;
+      const y0 = sp.top + 0.08 * sp.H, y1 = sp.top + 0.28 * sp.H, span = Math.ceil((B + 2 * ay) / st);
+      const edge = [];
+      for (let yy = y0; yy <= y1 + (span + 1) * st; yy += st) edge.push(Math.max(sp.rightAt(yy, yy) || 0, textRight(yy - geo.fs * 0.8, yy)));
+      let best = Infinity, from = 0, to = 0;
+      for (let i = 0; y0 + i * st <= y1; i++) {
+        let m = 0;
+        for (let k = i; k <= i + span; k++) m = Math.max(m, edge[k]);
+        if (m < best - 0.5) { best = m; from = to = i; } else if (m <= best + 0.5 && i === to + 1) to = i;
       }
-      neck = neck || S[Math.floor(S.length / 6)];
-      y = neck.yc - 20; x = Math.max(neck.x1 + 14, textRight(y, y + 40) + 10);
+      if (best < Infinity && best > 0) {
+        y = y0 + ((from + to) / 2) * st + ay; x = best + ax;
+      } else {
+        const neck = S[Math.floor(S.length / 6)];
+        y = neck.yc - 20; x = neck.x1 + 14;
+      }
     } else {
       y = S[0].base - geo.fs * 0.9;
       x = textRight(y - 4, y + 26) + 22;
@@ -807,7 +821,7 @@
     wake: (i) => S[i] && wake(S[i]),
     /** for tests: advance the physics by ms in 60 fps steps, without waiting for the screen */
     tick(ms, fps = 60) { for (let t = 0; t < ms; t += 1000 / fps) { step(1 / fps); if (motif && motif.advance) motif.advance(S, env, 1 / fps); S.forEach((s) => { if (s.active && settled(s)) sleep(s); }); } if (motif) render(); else S.forEach((s) => s.active && draw(s)); },
-    /** the motif being drawn ('article', 'keywords', 'harp'…), and whether it is the text */
+    /** the motif being drawn ('article', 'silk', 'shimmer'), and whether it is the text */
     get motif() { return motifId; },
     get textual() { return !motif; },
     render: () => render(),
