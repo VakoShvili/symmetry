@@ -15,6 +15,10 @@
    Sound. assets/js/string-sound.js (Karplus–Strong plucked strings). Pitch follows the length of
    the line, so her outline is the melody: high at the neck, low at the hips.
 
+   Scrolling. Phones and tablets have no cursor, so there the page itself plays them: an invisible pick
+   lies across the screen a little below its middle, and every line that scrolls past it is struck in
+   turn, crown to hem (or back), harder the faster the page moves. Scrolling through her plays her.
+
    Settings. The "String settings" floater (assets/js/split-tune.js) lets visitors play with the feel
    and the sound. split.html?tune adds every setting and "Copy settings", whose output pastes into
    DEFAULTS below. */
@@ -46,18 +50,26 @@
     finger: 55,        // pluck: width of the fingertip, px
     field: 60,         // push: radius of the field, px
     strength: 4,       // push: how hard the field pushes
+    // scrolling (phones and tablets have no cursor to run across the lines)
+    scroll: 'touch',   // 'touch': scrolling plays the lines on devices without hover | 'always' | 'off'
+    scrollStrength: 1, // how hard a line passing the pick is struck
+    pickAt: 0.55,      // where the pick sits, as a fraction of the screen's height from the top
     // sound
     sound: true,
     switch: 'neck',    // where the sound switch sits: 'crown' | 'neck' | 'cursor' | 'hem' (see "sound switch")
     autoSound: true,   // the first click or tap anywhere turns the sound on (browsers need one)
     volume: 0.4,
+    touchVolume: 0.05, // the volume on touch screens (phones and tablets), where the speaker is close
     tone: 'harp',      // 'nylon' | 'steel' | 'harp'
     ring: 1.2,         // how long a note rings, times the tone's own length
     scale: 'minor',    // 'pentatonic' | 'major' | 'minor' | 'free'
     root: 54,          // MIDI note of the longest line (54 = F#3)
     spread: 0.85,      // 1: pitch exactly follows string length, as on a real instrument; 0: one note
   };
-  const P = Object.assign({}, DEFAULTS);
+  // devices without hover (phones and tablets): scrolling plays the lines, and the sound starts quieter
+  const hover = window.matchMedia('(hover: hover)');
+  const START = Object.assign({}, DEFAULTS, hover.matches ? {} : { volume: DEFAULTS.touchVolume });
+  const P = Object.assign({}, START);
   if (TUNE) { try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ } }
   // a mute lasts for this visit only: on the next one, the first click turns the sound on again
   try { localStorage.removeItem(MUTE_KEY); if (sessionStorage.getItem(MUTE_KEY) === 'off') P.sound = false; } catch (e) { /* ignore */ }
@@ -420,6 +432,53 @@
   window.addEventListener('blur', () => { ptr.valid = false; letGoAll(); });
   window.addEventListener('scroll', () => { if (S.some((s) => s.hold)) letGoAll(); }, { passive: true });
 
+  // ---------- scrolling plays them ----------
+  /* The pick is fixed on the screen; as the page moves, the lines pass it. Each one it meets swings
+     in one smooth arc (as with the brush), its peak a little off the middle, and sounds its note. */
+  const qsScroll = (location.search.match(/[?&]scroll=(touch|always|off)\b/) || [])[1];
+  if (qsScroll) P.scroll = qsScroll;
+  const scrolling = () => P.scroll === 'always' || (P.scroll === 'touch' && !hover.matches);
+  const pick = { y: NaN, t: 0, vh0: 0 };
+  let lastScrollNote = 0;
+  function strike(s, dir, speed) {
+    wake(s);
+    s.hold = null;
+    // the arc's peak: a little either side of the middle, varying from line to line
+    const p = 0.5 + 0.14 * Math.sin(s.i * 0.83), last = s.n - 1;
+    const kick = dir * P.scrollStrength * geo.lh * clamp(5 + 7 * Math.sqrt(speed), 5, 14);   // ≈ .3 line heights slow, .55 fast
+    for (let j = 1; j < last; j++) {
+      const t = j / last, w = t < p ? 0.5 * t / p : 0.5 + 0.5 * (t - p) / (1 - p);
+      s.v[j] += kick * Math.sin(Math.PI * w);
+    }
+  }
+  function onScroll() {
+    if (!geo || !scrolling() || !enabled()) { pick.y = NaN; return; }
+    const vh = window.innerHeight;
+    pass(vh * P.pickAt - stage.getBoundingClientRect().top, vh, performance.now());   // the pick, in stage px
+  }
+  function pass(y, vh, now) {
+    const y0 = pick.y, dt = clamp(now - pick.t, 8, 60);
+    Object.assign(pick, { y, t: now });
+    // a new screen height (a phone's toolbar folding away) moves the pick, not the page; and a jump of
+    // more than a screen (a reload, a link) is not a scroll: no notes for either
+    if (vh !== pick.vh0 || isNaN(y0) || Math.abs(y - y0) > vh) { pick.vh0 = vh; return; }
+    if (y === y0) return;
+    const dir = Math.sign(y - y0), speed = Math.abs(y - y0) / dt;   // px per ms
+    // the lines the pick has passed since the last scroll event, in the order it met them
+    const hit = S.filter((s) => (s.yc - y0) * dir > 0 && (s.yc - y) * dir <= 0);
+    if (dir < 0) hit.reverse();
+    const span = Math.min(dt, 80);
+    hit.forEach((s, k) => {
+      strike(s, dir, speed);
+      // a fast fling would pass dozens at once: sound them spread over the frame, a few dozen a second at most
+      const delay = (span * (k + 1)) / (hit.length + 1);
+      if (now + delay - lastScrollNote < 22) return;
+      lastScrollNote = now + delay;
+      sound(s, s.x0 + s.L * 0.5, 0.25 + Math.min(0.6, speed * 0.35), delay / 1000);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   // ---------- sound switch ----------
   /* Four ways to show it, beside the strings (P.switch, or ?sound=crown|neck|cursor|hem):
      crown:  speaker icon and label, bare, beside the first lines at the top of her head
@@ -455,10 +514,13 @@
   function placeSwitch() {
     if (!btn) return;
     const sp = window.__split;
-    const ok = !!(SND() && SND().supported && !reduce.matches && fine.matches && sp && sp.mode !== 'narrow' && S.length);
+    // with a cursor (not in the narrow layout), or on a touch screen where scrolling plays the lines
+    const ok = !!(SND() && SND().supported && !reduce.matches && sp && S.length &&
+      ((fine.matches && sp.mode !== 'narrow') || scrolling()));
     btn.hidden = !ok;
     if (!ok) return;
-    const look = P.switch;
+    // the cursor look needs a cursor: on a touch screen, the button sits by her neck
+    const look = P.switch === 'cursor' && !fine.matches ? 'neck' : P.switch;
     btn.setAttribute('data-look', look);
     let x, y;
     if (look === 'hem') {
@@ -506,6 +568,7 @@
   if (btn) {
     btn.addEventListener('click', () => setSound(!audible(), true));
     fine.addEventListener && fine.addEventListener('change', placeSwitch);
+    hover.addEventListener && hover.addEventListener('change', placeSwitch);
     label();
   }
   // browsers start sound only after a click, tap or key press
@@ -535,6 +598,9 @@
   }
   window.__strings = {
     P, DEFAULTS, KEY,
+    /** where the settings start on this device (DEFAULTS, with touchVolume as the volume on touch screens) */
+    START,
+    get touch() { return !hover.matches; },
     get strings() { return S; },
     get geo() { return geo; },
     get enabled() { return enabled(); },
@@ -545,6 +611,10 @@
     tick(ms, fps = 60) { for (let t = 0; t < ms; t += 1000 / fps) { step(1 / fps); S.forEach((s) => { if (s.active && settled(s)) sleep(s); }); } S.forEach((s) => s.active && draw(s)); },
     strum,
     get audible() { return audible(); },
+    /** true where scrolling plays the lines (touch screens, unless P.scroll says otherwise) */
+    get scrolling() { return scrolling(); },
+    /** for tests: as if the pick had moved from one stage y to another over ms (the page scrolling) */
+    scrollPast(y0, y1, ms = 16) { const now = performance.now(); Object.assign(pick, { y: y0, t: now - ms, vh0: window.innerHeight }); pass(y1, window.innerHeight, now); },
     /** switch the sound, as the neck button does (remembered for this visit) */
     setSound: (on) => setSound(on, true),
     changed(k) {
@@ -552,7 +622,8 @@
       if (SND() && ['volume', 'tone', 'ring'].includes(k)) SND().set({ volume: P.volume, tone: P.tone, ring: P.ring });
       if (['tone', 'ring', 'scale', 'root', 'spread'].includes(k)) warm();
       if (k === 'mode') letGoAll();
-      if (k === 'switch') placeSwitch();
+      if (k === 'switch' || k === 'scroll') placeSwitch();
+      if (k === 'scroll') pick.y = NaN;
     },
   };
 })();

@@ -12,6 +12,7 @@
   if (!api || !stage) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // the strings are off
   const { P, DEFAULTS, KEY } = api;
+  const START = api.START || DEFAULTS;   // this device's starting values (a touch screen starts quieter)
   const TUNE = /[?&]tune\b/.test(location.search);
   const SND = () => window.StringSound;
 
@@ -43,13 +44,17 @@
   const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
   const note = (v) => NOTES[v % 12] + (Math.floor(v / 12) - 1);
   const TABS = [
+    // a group's third entry: shown only with a cursor ('cursor') or only where scrolling plays the lines ('scroll')
     { id: 'touch', name: 'Touch', groups: [
+      ['When the page scrolls', [
+        { k: 'scrollStrength', label: 'Strength', min: 0.2, max: 2.5, step: 0.05, ends: ['Gentle', 'Strong'] },
+      ], 'scroll'],
       ['How your cursor meets the strings', [
         { k: 'mode', tiles: [['push', 'Brush', 'A soft field pushes the lines'], ['pluck', 'Pluck', 'Catch a line and let it slip']] },
         { k: 'field', label: 'Brush size', min: 20, max: 160, step: 1, ends: ['Small', 'Large'], mode: 'push' },
         { k: 'strength', label: 'Strength', min: 0.5, max: 10, step: 0.1, ends: ['Gentle', 'Strong'], mode: 'push' },
         { k: 'depth', label: 'Pull', min: 0.1, max: 2, step: 0.05, ends: ['Light', 'Deep'], mode: 'pluck' },
-      ]],
+      ], 'cursor'],
     ] },
     { id: 'strings', name: 'Strings', groups: [
       ['How they move', [
@@ -78,6 +83,10 @@
       { k: 'finger', label: 'Fingertip (pluck, px)', min: 1, max: 60, step: 1, ends: ['1', '60'] },
       { k: 'spread', label: 'Pitch spread', min: 0, max: 1.5, step: 0.01, ends: ['One note', 'Real string'] },
     ]],
+    ['Scrolling plays the lines', [
+      { k: 'scroll', small: true, tiles: [['touch', 'Touch screens'], ['always', 'Always'], ['off', 'Off']] },
+      { k: 'pickAt', label: 'Pick, from the top of the screen', min: 0.2, max: 0.9, step: 0.01, ends: ['High', 'Low'] },
+    ]],
     ['Sound switch', [
       { k: 'autoSound', label: 'First click anywhere turns the sound on', bool: true },
       { k: 'switch', small: true, tiles: [['neck', 'Neck'], ['crown', 'Crown'], ['cursor', 'Cursor'], ['hem', 'Hem']] },
@@ -96,7 +105,7 @@
             <h2 class="tune__title">Play the strings</h2>
             <button class="tune__sound" type="button" data-sound-toggle aria-pressed="false">${I.speaker}<span>Sound off</span></button>
           </div>
-          <p class="tune__lede">Every line of text beside her is a string, tied at the cut and at her outline. Run your cursor across them, or tap one.</p>
+          <p class="tune__lede">Every line of text beside her is a string, tied at the cut and at her outline. <span data-how></span></p>
           <div class="tune__tabs" role="tablist" aria-label="Settings"></div>
           <div class="tune__panes"></div>
           <div class="tune__actions">
@@ -212,8 +221,9 @@
     pane.id = 'tune-pane-' + tab.id;
     pane.setAttribute('role', 'tabpanel');
     pane.setAttribute('aria-labelledby', t.id);
-    tab.groups.forEach(([title, controls]) => {
+    tab.groups.forEach(([title, controls, when]) => {
       const sec = el('section', 'tune__sec', `<h3>${title}</h3>`);
+      if (when) sec.dataset.when = when;
       controls.forEach((c) => {
         const r = c.tiles ? tiles(c) : c.bool ? bool(c) : slider(c);
         if (c.mode) r.row.dataset.mode = c.mode;
@@ -252,14 +262,20 @@
   panes.addEventListener('transitionend', (e) => { if (e.target === panes && e.propertyName === 'height') done(); });
   select(0);
 
+  const how = root.querySelector('[data-how]');
   function syncAll() {
     rows.forEach((r) => r.sync());
     rows.forEach((r) => { if (r.row.dataset.mode) r.row.hidden = r.row.dataset.mode !== P.mode; });
+    // a touch screen has no cursor: there, scrolling plays the lines, and the cursor's settings are put away
+    const scroll = api.scrolling, cursor = window.matchMedia('(hover: hover)').matches;
+    panes.querySelectorAll('[data-when]').forEach((sec) => { sec.hidden = sec.dataset.when === 'scroll' ? !scroll : !cursor; });
+    how.textContent = cursor && scroll ? 'Run your cursor across them, scroll past them, or click one.'
+      : cursor ? 'Run your cursor across them, or tap one.' : 'Scroll past them and they play, or tap one.';
   }
   function save() {
     if (!TUNE) return;   // a visitor's changes last until the page reloads
     const diff = {};
-    Object.keys(DEFAULTS).forEach((k) => { if (P[k] !== DEFAULTS[k]) diff[k] = P[k]; });
+    Object.keys(START).forEach((k) => { if (P[k] !== START[k]) diff[k] = P[k]; });
     try { localStorage.setItem(KEY, JSON.stringify(diff)); } catch (e) { /* ignore */ }
   }
   function set(k, v, quiet) {
@@ -322,13 +338,16 @@
       api.strum();
     } else if (act === 'reset') {
       Object.keys(DEFAULTS).forEach((k) => {
-        if (k === 'sound' || P[k] === DEFAULTS[k]) return;
-        P[k] = DEFAULTS[k]; api.changed(k);
+        if (k === 'sound' || P[k] === START[k]) return;
+        P[k] = START[k]; api.changed(k);
       });
       save(); syncAll();
       say('Back to the original settings.');
     } else if (act === 'copy') {
-      const json = JSON.stringify(Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, P[k]])), null, 2);
+      const out = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, P[k]]));
+      // on a touch screen the volume slider sets the touch volume; the desktop one stays as it was
+      if (api.touch) Object.assign(out, { volume: DEFAULTS.volume, touchVolume: P.volume });
+      const json = JSON.stringify(out, null, 2);
       const ta = root.querySelector('.tune__json');
       const show = () => { ta.hidden = false; ta.value = json; ta.select(); say('Copy the text above.'); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(json).then(() => say('Copied. Paste over DEFAULTS.'), show);

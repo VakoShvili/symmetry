@@ -1,6 +1,11 @@
 /* Version B hero: the photograph is cropped on one vertical line; the article recreates her
    other half. Layout is computed in assets/js/split.js; this file holds the type and states. */
 
+/* the page's side margin is the floaters' distance from the bottom (--fb, site.css), so the credits and
+   string settings sit as far from the sides as from the bottom. (Set here, not in site.css, so the
+   archived version A keeps its wider margin.) split.js reads it through a probe. */
+:root { --m: var(--fb); }
+
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -52,6 +57,12 @@ html.still .split__photo { transition: none; }
 /* intro: Reckless Standard M Regular, 140% leading */
 .split__intro { font: 400 20px/1.4 var(--serif); font-variation-settings: "wdth" 100, "CNTR" 50; color: var(--ink-2); margin: 0 0 22px; max-width: 26em; }
 .split__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+
+/* stacked above her (narrower screens, where they no longer fit beside her): centred on the cut,
+   like the logo above them */
+.split__head:not(.is-placed), .split__cta:not(.is-placed) { text-align: center; }
+.split__cta:not(.is-placed) .split__intro { margin-inline: auto; text-wrap: balance; }
+.split__cta:not(.is-placed) .split__actions { justify-content: center; }
 
 /* placed beside her when there is room (split.js adds .is-placed and the position) */
 .split__head.is-placed, .split__cta.is-placed { position: absolute; padding: 0; }

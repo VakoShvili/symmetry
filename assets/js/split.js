@@ -23,6 +23,11 @@
   const head = root.querySelector('[data-head]');
   const cta = root.querySelector('[data-cta]');
   const article = document.querySelector('[data-article]');
+  // the page's side margin (--m, set in split.css), read from the CSS so there is one source for it
+  const mProbe = document.createElement('div');
+  mProbe.setAttribute('aria-hidden', 'true');
+  mProbe.style.cssText = 'position:absolute;left:0;top:0;width:var(--m);height:0;visibility:hidden;pointer-events:none';
+  root.appendChild(mProbe);
     if (/[?&]still\b/.test(location.search)) document.documentElement.classList.add('still');
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -281,7 +286,7 @@
   function layout() {
     const Wv = root.clientWidth, vh = window.innerHeight;
     const mode = Wv >= 1080 ? 'wide' : Wv >= 700 ? 'mid' : 'narrow';
-    const margin = clamp(Wv * 0.044, 16, 64);
+    const margin = mProbe.getBoundingClientRect().width || clamp(Wv * 0.018, 16, 28);
     const top = Math.round(clamp(vh * 0.065, 50, 64));         // just below the navigation, close to the logo
     let H, Wf, x;
     // the cut always sits exactly on the page's centre line

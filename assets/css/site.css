@@ -100,10 +100,11 @@ em { font-style: normal; }
 .menu a { display: block; padding: 12px 0; font: var(--serif-wght) 28px/var(--serif-lh) var(--serif); text-decoration: none; }
 
 @media (max-width: 860px) {
-  .nav__inner { grid-template-columns: 1fr auto; }
+  /* the logo stays in the centre, as it is on wide screens; Menu sits at the right */
   .nav__links { display: none; }
-  .brand { justify-self: start; --logo: 14px; }
-  .nav__toggle { display: block; }
+  .brand { --logo: 14px; }
+  .nav .brand { grid-column: 2; justify-self: center; }
+  .nav__toggle { display: block; grid-column: 3; }
 }
 
 /* ---------- hero ---------- */
