@@ -192,7 +192,6 @@ html.still .snd { transition-delay: 0s; }
 .tune__sound[aria-pressed="true"] .snd__wave { opacity: 1; }
 .tune__sound[aria-pressed="true"] .snd__x { opacity: 0; }
 .tune__sound[hidden] { display: none; }
-.tune__lede { margin: 10px 0 0; font: 400 13.5px/1.5 var(--sans); color: var(--ink-2); }
 
 .tune__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 18px 0 2px; padding: 3px; border-radius: 999px; background: rgba(23, 20, 18, .06); }
 .tune__tab {

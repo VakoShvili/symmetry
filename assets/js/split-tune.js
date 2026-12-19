@@ -107,7 +107,6 @@
             <h2 class="tune__title">Play the strings</h2>
             <button class="tune__sound" type="button" data-sound-toggle aria-pressed="false">${I.speaker}<span>Sound off</span></button>
           </div>
-          <p class="tune__lede"><span data-what>Every line of text beside her is a string, tied at the cut and at her outline.</span> <span data-how></span></p>
           ${MIDS.length > 1 ? '<section class="tune__sec tune__look"><h3 id="tune-look">Drawn as</h3><div class="tiles tiles--sm" role="radiogroup" aria-labelledby="tune-look"></div></section>' : ''}
           <div class="tune__tabs" role="tablist" aria-label="Settings"></div>
           <div class="tune__panes"></div>
@@ -266,7 +265,6 @@
   panes.addEventListener('transitionend', (e) => { if (e.target === panes && e.propertyName === 'height') done(); });
   select(0);
 
-  const how = root.querySelector('[data-how]');
   function syncAll() {
     rows.forEach((r) => r.sync());
     rows.forEach((r) => { if (r.row.dataset.mode) r.row.hidden = r.row.dataset.mode !== P.mode; });
@@ -275,8 +273,6 @@
     // a touch screen has no cursor: there, scrolling plays the lines, and the cursor's settings are put away
     const scroll = api.scrolling, cursor = window.matchMedia('(hover: hover)').matches;
     panes.querySelectorAll('[data-when]').forEach((sec) => { sec.hidden = sec.dataset.when === 'scroll' ? !scroll : !cursor; });
-    how.textContent = cursor && scroll ? 'Run your cursor across them, scroll past them, or click one.'
-      : cursor ? 'Run your cursor across them, or tap one.' : 'Scroll past them and they play, or tap one.';
   }
   function save() {
     if (!TUNE) return;   // a visitor's changes last until the page reloads
@@ -295,7 +291,6 @@
   }
   syncAll();
   // ---------- drawn as: the text, silk or shimmer ----------
-  const what = root.querySelector('[data-what]');
   const look = root.querySelector('.tune__look .tiles');
   let lookBtns = [];
   if (look) {
@@ -323,10 +318,7 @@
     lookBtns.forEach((b) => { const on = b.dataset.v === cur; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
   }
   syncLook();
-  // the lede says what the strings are drawn as
-  stage.addEventListener('strings:motif', (e) => {
-    const m = e.detail.motif;
-    what.textContent = (m && m.lede) || 'Every line of text beside her is a string, tied at the cut and at her outline.';
+  stage.addEventListener('strings:motif', () => {
     syncLook();
     syncAll();
   });
