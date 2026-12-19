@@ -191,6 +191,11 @@
     }
     return r;
   }
+  /** The top of her hair where the cut runs through it (fraction of the figure's height). */
+  function crownAt() {
+    for (let i = 0; i < N; i++) if (R[i] > L[i] && L[i] <= crop && R[i] >= crop) return i / N;
+    return TOP;
+  }
   /** The photograph's own right edge (unused for the text; kept for tests). */
   function photoEdge(f0, f1) {
     let r = Infinity;
@@ -761,16 +766,38 @@
           each from the cut (plus `gap`) to her outline. `inset`: the row's half-thickness, so a thick row
           ends where the outline is narrowest across it. */
       slotsFor(pitch, o = {}) {
-        const gp = o.gap != null ? o.gap : gap, inset = o.inset || 0, minW = o.minW != null ? o.minW : 3;
-        const f0 = Math.max(TOP, SHAPE[0][0]), f1 = Math.max(BOT, SHAPE[SHAPE.length - 1][0]);
+        const minW = o.minW != null ? o.minW : 3, edge = this.edgeFor(o), x0 = Xc + (o.gap != null ? o.gap : gap);
+        const f0 = Math.max(TOP, SHAPE[0][0], o.crown ? crownAt() + o.crown.drop : 0), f1 = Math.max(BOT, SHAPE[SHAPE.length - 1][0]);
         const out = [];
         for (let y = top + f0 * H + pitch * 0.5; y <= top + f1 * H; y += pitch) {
-          const r = rightEdge((y - inset - top) / H, (y + inset - top) / H);
-          if (r < 0) continue;
-          const x0 = Xc + gp, x1 = x + r * Wf - (o.end || 0);
-          if (x1 - x0 >= minW) out.push({ y, x0, x1 });
+          const x1 = edge(y);
+          if (x1 != null && x1 - x0 >= minW) out.push({ y, x0, x1 });
         }
         return out;
+      },
+      /** The right end of a motif's row at a stage height y (px), or null outside her; same options as slotsFor.
+          `crown: { drop, depth }` (fractions of her height) rounds the top of her head: the rows begin `drop`
+          below the top of her hair at the cut, start short and widen in a dome over `depth` until they meet
+          her outline, as her head does, instead of starting full width on the outline's flat top. */
+      edgeFor(o = {}) {
+        const inset = o.inset || 0, x0 = Xc + (o.gap != null ? o.gap : gap), cr = o.crown;
+        let y0 = 0, D = 0, Wd = 0;
+        if (cr) {
+          y0 = top + (crownAt() + cr.drop) * H; D = cr.depth * H;
+          const r = rightEdge((y0 + D - top) / H, (y0 + D - top) / H);
+          Wd = r < 0 ? 0 : x + r * Wf - x0;
+        }
+        return (y) => {
+          const r = rightEdge((y - inset - top) / H, (y + inset - top) / H);
+          if (r < 0) return null;
+          let x1 = x + r * Wf - (o.end || 0);
+          if (cr) {
+            if (y < y0) return null;
+            const t = (y - y0) / D;
+            if (t < 1) x1 = Math.min(x1, x0 + Wd * Math.pow(1 - (1 - t) * (1 - t), 0.55));
+          }
+          return x1;
+        };
       },
     };
     root.dispatchEvent(new CustomEvent('split:layout'));

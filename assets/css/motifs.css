@@ -1,5 +1,6 @@
-/* motifs.html: the motif switcher and what the motifs need beyond split.css.
-   The motifs are drawn by split-strings.js and split-motifs.js; the keywords are set by split.js. */
+/* Motifs (split.html): what the drawn motifs need beyond split.css. The choice is in the string settings
+   panel; the motifs are drawn by split-strings.js and split-motifs.js. The keywords styles are for the
+   retired keywords layout, still in split.js. */
 
 /* ---------- a canvas motif replaces the text (the text stays laid out, hidden: its size sets the physics) ---------- */
 .split__canvas { position: absolute; pointer-events: none; }
@@ -21,54 +22,3 @@
   }
 }
 @keyframes ln-in { from { opacity: 0; transform: translateY(.35em); } }
-
-/* ---------- the switcher: a glass tab bar, bottom centre ---------- */
-.motifs {
-  position: fixed; left: 50%; bottom: var(--fb); z-index: 79;
-  max-width: calc(100vw - 2 * var(--fb)); padding: 4px; border-radius: 22px;
-  transform: translateX(-50%);
-  transition: opacity .4s, transform .5s var(--ease), visibility 0s;
-}
-/* clear white glass, as the other floaters, with their closed shadow */
-.motifs.glass {
-  --glass-in: inset 0 0 0 1px rgba(255, 255, 255, .85);
-  --glass-out: 0 0 0 1px rgba(23, 20, 18, .09), 0 10px 26px -10px rgba(23, 20, 18, .35);
-  background-color: rgba(255, 255, 255, .66); background-image: none;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .motifs.glass { background-color: rgba(255, 255, 255, .95); } }
-.motifs.is-away { opacity: 0; transform: translate(-50%, 12px); visibility: hidden; pointer-events: none; transition: opacity .3s, transform .4s var(--ease), visibility 0s .4s; }
-.motifs__tabs {
-  display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity; border-radius: 18px;
-}
-.motifs__tabs::-webkit-scrollbar { display: none; }
-.motifs__tab {
-  display: inline-flex; align-items: center; gap: 7px; flex: none; height: 36px; margin: 0; padding: 0 13px 0 11px;
-  border: 0; border-radius: 18px; background: none; color: var(--muted); cursor: pointer; white-space: nowrap; scroll-snap-align: center;
-  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase;
-  transition: background-color .25s, color .25s, box-shadow .25s;
-}
-.motifs__tab svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
-.motifs__tab:hover { color: var(--ink); background: rgba(23, 20, 18, .05); }
-.motifs__tab[aria-selected="true"] { background: var(--ink); color: #fff; }
-.motifs__tab:focus-visible { outline-offset: -3px; }
-
-/* where the credits and the string settings would crowd it, it rises above them (motif-switcher.js) */
-.motifs.is-raised { bottom: calc(var(--fb) + 54px); }
-/* where the names don't fit across the screen: icons only, the chosen one keeps its name (motif-switcher.js) */
-.motifs.is-compact .motifs__tab { gap: 0; padding: 0 10px; }
-.motifs.is-compact .motifs__tab span { max-width: 0; overflow: hidden; opacity: 0; transition: max-width .45s var(--ease), opacity .3s, margin .45s var(--ease); }
-.motifs.is-compact .motifs__tab[aria-selected="true"] { padding-right: 13px; }
-.motifs.is-compact .motifs__tab[aria-selected="true"] span { max-width: 120px; margin-left: 7px; opacity: 1; }
-.motifs.is-measuring .motifs__tab, .motifs.is-measuring .motifs__tab span { transition: none !important; }
-/* still too wide (phones): narrower tabs, then the icons alone */
-.motifs.is-tight .motifs__tab { padding: 0 7px; }
-.motifs.is-tight .motifs__tab[aria-selected="true"] { padding-right: 11px; }
-.motifs.is-tight .motifs__tab[aria-selected="true"] span { margin-left: 6px; }
-.motifs.is-icons .motifs__tab[aria-selected="true"] { padding-right: 7px; }
-.motifs.is-icons .motifs__tab[aria-selected="true"] span { max-width: 0; margin-left: 0; opacity: 0; }
-/* under 860px only one floater opens at a time: the bar steps aside while one is open */
-@media (max-width: 859px) {
-  [data-floater] .motifs { opacity: 0; visibility: hidden; pointer-events: none; }
-}
-@media (prefers-reduced-motion: reduce) { .motifs, .motifs__tab span { transition: none !important; } }

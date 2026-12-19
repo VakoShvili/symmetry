@@ -15,6 +15,7 @@
         imagesizes="(max-width: 699px) 140vw, 50vw">
   <link rel="stylesheet" href="assets/css/site.css?v=20">
   <link rel="stylesheet" href="assets/css/split.css?v=19">
+  <link rel="stylesheet" href="assets/css/motifs.css?v=4">
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -183,7 +184,7 @@
           <ul class="credit__list">
             <li><span>Strings physics</span><span class="credit__who">Inspired by <a href="https://codepen.io/shubniggurath/pen/ZYpjorm" target="_blank" rel="noopener">Liam Egan</a></span></li>
             <li><span>Typeface</span><a href="https://displaay.net/typeface/reckless/" target="_blank" rel="noopener">Reckless by Displaay</a></li>
-            <li><span>Logo idea</span><a href="https://asymmetry.lt/" target="_blank" rel="noopener">Asymmetry, a friend's dental clinic</a></li>
+            <li><span>Logo idea</span><span class="credit__who">Asymmetry Clinic</span></li>
           </ul>
         </div>
       </div>
@@ -196,11 +197,15 @@
     </button>
   </aside>
 
+  <!-- what the strings are drawn as (Text, Silk, Shimmer; chosen in the string settings panel): ?motif=…, else the last one chosen here, else the text -->
+  <script>(function () { var q = location.search.match(/[?&]motif=([a-z]+)/), m = q && q[1], ok = /^(article|silk|shimmer)$/; try { if (!ok.test(m)) m = localStorage.getItem('symmetry.motif'); } catch (e) {} document.querySelector('[data-split]').setAttribute('data-motif', ok.test(m) ? m : 'article'); })();</script>
   <script src="assets/js/figure-contour.js?v=6b23e85f"></script>
-  <script src="assets/js/split.js?v=43"></script>
+  <script src="assets/js/split.js?v=44"></script>
   <script src="assets/js/string-sound.js?v=1"></script>
-  <script src="assets/js/split-strings.js?v=14"></script>
-  <script src="assets/js/split-tune.js?v=10"></script>
+  <script src="assets/js/split-motifs.js?v=11"></script>
+  <script src="assets/js/split-strings.js?v=16"></script>
+  <script src="assets/js/split-tune.js?v=11"></script>
+  <script src="assets/js/motif-switcher.js?v=5"></script>
   <script src="assets/js/site.js?v=7"></script>
 </body>
 </html>
