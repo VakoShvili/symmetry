@@ -7,7 +7,7 @@ usage: python3 scripts/swap.py <image> [--no-grade]
   --no-grade   keep the photo's own colours (by default a pure-white gown is warmed
                to cream so it reads on the white page).
 
-Run it from the template's root folder. It writes:
+Run it from the project's root folder. It writes:
   assets/raw/cut_full.png        the cut-out
   assets/img/figure-*.webp       the responsive images
   assets/js/figure-contour.js    her outline, which the text traces
@@ -31,7 +31,7 @@ def main():
         sys.exit(f'not found: {src}')
     root = Path.cwd()
     if not (root / 'index.html').is_file() or not (root / 'scripts').is_dir():
-        sys.exit('run this from the template root (the folder with index.html)')
+        sys.exit('run this from the project root (the folder with index.html)')
     here = Path(__file__).resolve().parent
     cut = root / 'assets/raw/cut_full.png'
     cut.parent.mkdir(parents=True, exist_ok=True)

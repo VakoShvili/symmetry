@@ -4,7 +4,7 @@ Status: drafted from the brief, without the init interview. Lines marked *(infer
 
 ## What it is
 
-A homepage template for beauty clinics, aesthetic clinics, fashion retail and fashion magazines. The demo content is a fictional Paris aesthetic clinic, "Symmetry".
+A hero section concept for beauty-themed sites: aesthetic clinics, skin care, fashion and magazines. The demo content is a fictional Paris aesthetic clinic, "Symmetry".
 
 ## Platform
 
@@ -16,7 +16,7 @@ A magazine spread. A front-facing woman in an ivory draped gown stands in the ce
 
 ## Audience
 
-- Template buyers: studios and freelancers building sites for clinics and fashion brands *(inferred)*.
+- Designers and developers building beauty and fashion sites, looking for a hero idea *(inferred)*.
 - Their visitors: mostly women 30–60 considering aesthetic treatment, who read on phones as often as on desktop *(inferred)*.
 
 ## Goals
@@ -38,6 +38,6 @@ Quiet, warm, unhurried. Medical credibility without clinical coldness; no promis
 
 ## Constraints
 
-- The hero figure comes from the photo the client chose (`assets/raw/user_ref.jpg`). Nano Banana 3 re-rendered it on pure white (`assets/raw/w_nb3_1.png`) and `scripts/matte_white.py` cut it out. Confirm the rights to the source photo before shipping the template commercially.
-- To swap the image, run `python3 scripts/swap.py <image>` from the template root. It takes a green-screen photo or a transparent PNG, and the text re-traces the new outline automatically. Tested with a side profile and a front pose with arms at her sides.
-- Template content (names, address, copy) is fictional and must be replaced.
+- The hero figure comes from the photo the client chose (`assets/raw/user_ref.jpg`). Nano Banana 3 re-rendered it on pure white (`assets/raw/w_nb3_1.png`) and `scripts/matte_white.py` cut it out. Confirm the rights to the source photo before using it commercially.
+- To swap the image, run `python3 scripts/swap.py <image>` from the project root. It takes a green-screen photo or a transparent PNG, and the text re-traces the new outline automatically. Tested with a side profile and a front pose with arms at her sides.
+- Demo content (names, address, copy) is fictional and must be replaced.

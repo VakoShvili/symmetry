@@ -1,6 +1,6 @@
-# Symmetry — editorial homepage template
+# Symmetry — hero section concept
 
-A homepage template for beauty clinics, aesthetic clinics, fashion retail and fashion magazines. The demo client is a fictional Paris clinic, "Symmetry" (renamed from "Ivoire" → "Ivory" → "Symmetry" on 2026-12-17). The logo is `assets/img/logo.svg`, built by `scripts/logo.py` from Zalando Sans Expanded 500 at .10em tracking: the second M's rising diagonal is extended into one slash, on the same angle, running one cap height above and below the word, with an even cut either side. Its size is set by `--logo` on `.brand` (18px; 14px on phones). Rebuild it with the scratch venv's fontTools/uharfbuzz/shapely. Static HTML/CSS/vanilla JS: no build step, no framework, no dependencies in the browser.
+A hero section concept for beauty-themed sites (aesthetic clinics, skin care, fashion, magazines); don't call it a template (client's request, 2026-12-19). The demo client is a fictional Paris clinic, "Symmetry" (renamed from "Ivoire" → "Ivory" → "Symmetry" on 2026-12-17). The logo is `assets/img/logo.svg`, built by `scripts/logo.py` from Zalando Sans Expanded 500 at .10em tracking: the second M's rising diagonal is extended into one slash, on the same angle, running one cap height above and below the word, with an even cut either side. Its size is set by `--logo` on `.brand` (18px; 14px on phones). Rebuild it with the scratch venv's fontTools/uharfbuzz/shapely. Static HTML/CSS/vanilla JS: no build step, no framework, no dependencies in the browser.
 
 Read `PRODUCT.md` for audience, tone and goals. Keep any new work in that voice: quiet, warm, unhurried, editorial.
 
@@ -28,6 +28,7 @@ Below the hero, `index.html` has only the treatments list and the footer (the Ap
 - The client chose to publish it as a demo **with the trial Reckless font included** (2026-12-17). `assets/raw/` is git-ignored (256 MB of source photos and model outputs).
 - Push to `main` to update the site.
 - `README.md` (2026-12-19) has the about-me, YouTube link (@vako.shvili), contact (issues, vako@vakoshvili.com), credits and a note that Reckless is a paid font that needs a licence. Keep its font section in step if the way Reckless is shipped changes.
+- `LICENSE` is MIT for the code (2026-12-19), copyright Vako Shvili. The README's Licence section asks for a credit and excludes the fonts (own licences) and the photos in `assets/img/` (`figure-*`, `vako-*`; all rights reserved).
 - Commits in this repo use the GitHub noreply address (set in the repo's git config, 2026-12-19); the 25 commits before that carry the personal Gmail address.
 
 ## Run it
@@ -172,3 +173,4 @@ Do this after any change to the hero:
   - shorter words at the start of the article;
   - a smaller minimum line width.
 - The hero text is decorative placeholder copy ("In good light"); the client said they'll think about content later.
+- **Font swap after the video (client's plan, 2026-12-19):** Reckless stays while the YouTube tutorial is recorded. Once the video is published, replace it with **Noto Serif Display** (Google Fonts, OFL), self-hosted like Zalando Sans. Then remove the Reckless file, its preload in `index.html` and the README's Reckless section, and update the credits (README and the credits card).
