@@ -1,18 +1,17 @@
-# About this project
-
-A hero section concept for beauty-themed sites: aesthetic clinics, skin care, fashion and magazines. The demo is a fictional Paris clinic called Symmetry.
-
-**Live demo:** https://vakoshvili.github.io/symmetry/
+# About
 
 Hey, I'm Vako Shvili. This project was showcased on my YouTube channel: [youtube.com/@vako.shvili](https://www.youtube.com/@vako.shvili).
 
-The layout was inspired by beauty magazines that often feature crazier layouts compared to web design. 
+It's a hero section concept for beauty-themed sites: aesthetic clinics, skin care, fashion and magazines. The demo is a fictional Paris clinic called Symmetry. The layout was inspired by beauty magazines that often feature crazier content layouts compared to web design. 
+
+**Live demo:** https://vakoshvili.github.io/symmetry/
 
 Questions or bugs: please [open an issue](https://github.com/VakoShvili/symmetry/issues). For anything else, email me at [vako@vakoshvili.com](mailto:vako@vakoshvili.com).
 
+
 ## Credits
 
-- The idea for text acting like strings on a harp was inspired by Marina Budarina's [Chimes](https://marinabudarina.github.io/chimes/). Check her out [budarina.design](https://budarina.design), she's totally awesome!
+- The idea for text interaction like strings on a harp was inspired by [Marina Budarina's Chimes](https://marinabudarina.github.io/chimes/). Check her out, she's totally awesome!
 - **Strings physics:** inspired by [Liam Egan](https://codepen.io/shubniggurath/pen/ZYpjorm).
 - **Serif typeface:** [Reckless](https://displaay.net/typeface/reckless/) by Displaay.
 - **Sans typefaces:** [Zalando Sans and Zalando Sans Expanded](https://fonts.google.com/?query=Zalando+Sans), under the SIL Open Font License.
@@ -50,3 +49,4 @@ If you use it in a project, a credit to **Vako Shvili** with a link to this repo
 The licence doesn't cover:
 
 - **Fonts** in `assets/fonts/`. Each keeps its own licence: Reckless is a paid font from Displaay (see above); Zalando Sans, Zalando Sans Expanded, Jost and Bodoni Moda are under the SIL Open Font License.
+- **My Photo** in `assets/img/` (`vako-*.webp`).
