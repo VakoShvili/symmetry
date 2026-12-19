@@ -2,7 +2,7 @@
    Closed, it is a round button with a lyre. On hover it widens to say "String settings"; a click opens
    the panel, a small playground for visitors: how the strings feel, and how they sound.
 
-   Visitors' changes last until the page reloads. split.html?tune adds the owner's controls (an
+   Visitors' changes last until the page reloads. index.html?tune adds the owner's controls (an
    "Advanced" tab and "Copy settings"); there, changes are saved in this browser and "Copy settings"
    gives JSON to paste over DEFAULTS in assets/js/split-strings.js. */
 (function () {

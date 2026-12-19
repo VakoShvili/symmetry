@@ -20,7 +20,7 @@
    turn, crown to hem (or back), harder the faster the page moves. Scrolling through her plays her.
 
    Settings. The "String settings" floater (assets/js/split-tune.js) lets visitors play with the feel
-   and the sound. split.html?tune adds every setting and "Copy settings", whose output pastes into
+   and the sound. index.html?tune adds every setting and "Copy settings", whose output pastes into
    DEFAULTS below.
 
    Motifs (motifs.html). [data-motif] on the hero picks what the strings are drawn as. "article" and

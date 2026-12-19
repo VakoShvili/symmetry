@@ -145,7 +145,7 @@
      figure, read off the photograph's proportions: crown, head, jaw, neck, shoulder, bust, waist,
      hip, knee and the gown's flare. Edit these to reshape the text. */
   const SHAPE = [
-    // drawn by the client in the on-page editor (split.html?edit), refitted to the Gemini single-pass photo (take 4)
+    // drawn by the client in the on-page editor (index.html?edit), refitted to the Gemini single-pass photo (take 4)
     [0.0001, 0.5732], [0.0052, 0.6281], [0.0211, 0.6588], [0.0336, 0.6793], [0.0545, 0.7006], [0.0748, 0.7031],
     [0.1026, 0.6967], [0.1198, 0.6774], [0.1343, 0.6556], [0.1490, 0.6329], [0.1619, 0.6679], [0.1680, 0.7326],
     [0.1755, 0.7947], [0.1912, 0.8316], [0.2071, 0.8416], [0.2260, 0.8355], [0.2543, 0.8216], [0.2767, 0.7959],

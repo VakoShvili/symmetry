@@ -11,7 +11,7 @@ Run it from the template's root folder. It writes:
   assets/raw/cut_full.png        the cut-out
   assets/img/figure-*.webp       the responsive images
   assets/js/figure-contour.js    her outline, which the text traces
-  split.html                     srcset widths, version stamps and img size, updated to the new figure
+  index.html                     srcset widths, version stamps and img size, updated to the new figure
 """
 import re, subprocess, sys, time
 from pathlib import Path
@@ -30,8 +30,8 @@ def main():
     if not src.is_file():
         sys.exit(f'not found: {src}')
     root = Path.cwd()
-    if not (root / 'split.html').is_file() or not (root / 'scripts').is_dir():
-        sys.exit('run this from the template root (the folder with split.html)')
+    if not (root / 'index.html').is_file() or not (root / 'scripts').is_dir():
+        sys.exit('run this from the template root (the folder with index.html)')
     here = Path(__file__).resolve().parent
     cut = root / 'assets/raw/cut_full.png'
     cut.parent.mkdir(parents=True, exist_ok=True)
@@ -52,14 +52,14 @@ def main():
     W, H = crop.size
     widths = {h: round(W * h / H) for h in HEIGHTS}
     ver = format(int(time.time()), 'x')          # cache-buster: browsers fetch the new figure
-    html = (root / 'split.html').read_text()
+    html = (root / 'index.html').read_text()
     html, n = re.subn(r'figure-(\d+)\.webp(?:\?v=\w+)? (\d+)w',
                       lambda m: f'figure-{m[1]}.webp?v={ver} {widths.get(int(m[1]), int(m[2]))}w', html)
     html = re.sub(r'(figure-\d+\.webp)(?:\?v=\w+)?"', rf'\1?v={ver}"', html)
     html = re.sub(r'figure-contour\.js(?:\?v=\w+)?', f'figure-contour.js?v={ver}', html)
     html = re.sub(r'width="\d+" height="\d+"( fetchpriority)', rf'width="{W}" height="{H}"\1', html)
-    (root / 'split.html').write_text(html)
-    print(f'updated {n} srcset entries in split.html (version {ver})')
+    (root / 'index.html').write_text(html)
+    print(f'updated {n} srcset entries in index.html (version {ver})')
     print(f'done: figure {W}×{H} (aspect {W / H:.3f}). Reload the page; the text re-traces her outline.')
     if not 0.2 < W / H < 0.6:
         print('warning: the layout is tuned for a tall, full-length figure (aspect 0.25–0.45).')

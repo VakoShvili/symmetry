@@ -33,7 +33,7 @@ Quiet, warm, unhurried. Medical credibility without clinical coldness; no promis
 
 | Surface | Mode | Notes |
 |---|---|---|
-| Homepage, final (`split.html`) | Persuade | Cropped photo + article in the shape of her other half, then treatments, approach, booking and visit |
+| Homepage, final (`index.html`) | Persuade | Cropped photo + article in the shape of her other half, then treatments, approach, booking and visit |
 | Homepage, version A (`archive/version-a/index.html`) | Persuade | Full figure with text tracing both sides; archived |
 
 ## Constraints

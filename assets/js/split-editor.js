@@ -1,4 +1,4 @@
-/* On-page outline editor for the split hero. Open split.html?edit.
+/* On-page outline editor for the split hero. Open index.html?edit.
    Drag a point to reshape the text; the article reflows as you drag.
    Click the line to add a point. Right-click a point (or select it and press Delete) to remove it.
    Drag the handle at the top of the dashed line to move the crop.

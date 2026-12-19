@@ -1,7 +1,7 @@
 /* Motifs: what the strings beside her are drawn as (Text, Silk or Shimmer; the motifs are in
    split-motifs.js). The choice is made in the string settings panel (split-tune.js, "Drawn as"); this
    file keeps it: in this browser, and in the address (?motif=silk) when it is changed, so a link can
-   open on one. An inline script in split.html applies it before the first layout. */
+   open on one. An inline script in index.html applies it before the first layout. */
 (function () {
   'use strict';
   const root = document.querySelector('[data-split]');

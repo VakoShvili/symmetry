@@ -8,10 +8,10 @@ Read `PRODUCT.md` for audience, tone and goals. Keep any new work in that voice:
 
 | File | Concept | Status |
 |---|---|---|
-| `split.html` | **Final, approved by the client (2026-12-17), revised the same day.** The photo is cut on one vertical line through her body, and the cut sits exactly on the page's centre line. To the right of the cut, decorative black text recreates her missing half: every line starts at the cut and ends on her outline. Headline at top left (left-aligned, no eyebrow), intro and CTA on the right. | Final. Change only on request. |
+| `index.html` | **Final, approved by the client (2026-12-17), revised the same day.** The photo is cut on one vertical line through her body, and the cut sits exactly on the page's centre line. To the right of the cut, decorative black text recreates her missing half: every line starts at the cut and ends on her outline. Headline at top left (left-aligned, no eyebrow), intro and CTA on the right. | Final. Change only on request. |
 | `archive/version-a/index.html` | Version A. The full figure is centred, and headline, intro and lists on both sides trace her silhouette in mixed sizes. | **Archived** (2026-12-17) at the client's request. Don't work on it. |
 
-Below the hero, `split.html` has only the treatments list and the footer (the Approach and Visit/Book sections were removed at the client's request on 2026-12-17; booking links go to the footer, `#contact`). The archived version A still has all the sections, so their styles stay in `site.css`.
+Below the hero, `index.html` has only the treatments list and the footer (the Approach and Visit/Book sections were removed at the client's request on 2026-12-17; booking links go to the footer, `#contact`). The archived version A still has all the sections, so their styles stay in `site.css`.
 
 ## Type
 
@@ -24,7 +24,7 @@ Below the hero, `split.html` has only the treatments list and the footer (the Ap
 
 ## Published
 
-- Public repo: https://github.com/VakoShvili/symmetry (branch `main`). GitHub Pages serves `main` at https://vakoshvili.github.io/symmetry/; `index.html` redirects to `split.html`.
+- Public repo: https://github.com/VakoShvili/symmetry (branch `main`). GitHub Pages serves `main` at https://vakoshvili.github.io/symmetry/; the homepage is `index.html`, so the base URL serves it directly (2026-12-19). `split.html` and `motifs.html` are redirects to it that keep their query, so old links (`?edit`, `?tune`, `?motif=`) still work.
 - The client chose to publish it as a demo **with the trial Reckless font included** (2026-12-17). `assets/raw/` is git-ignored (256 MB of source photos and model outputs).
 - Push to `main` to update the site.
 
@@ -34,14 +34,16 @@ Below the hero, `split.html` has only the treatments list and the footer (the Ap
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Then open http://localhost:4173/split.html. `.claude/launch.json` has this as the `site` config.
+Then open http://localhost:4173/. `.claude/launch.json` has this as the `site` config.
 
 URL flags:
 - `?still` turns off the load animations (use it for screenshots and tests).
 - `?edit` opens the **outline editor**; see below.
 - `?tune` adds the owner's controls to the string settings floater (a "More" tab and "Copy settings"); see below.
 
-## split.html — how the hero works
+## index.html — how the hero works
+
+The homepage file was `split.html` until 2026-12-19, hence the `split-*` asset names; they stay as they are.
 
 The files are `assets/js/split.js` (layout), `assets/css/split.css` (styles) and `assets/js/split-editor.js` (the editor, loaded only with `?edit`).
 
@@ -79,7 +81,7 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
 
 ## Motifs: what the strings are drawn as (in production since 2026-12-18)
 
-`split.html` offers three motifs, chosen under **Drawn as** at the top of the string settings panel (`split-tune.js`): **Text** (the article, the default; its id stays `article`), **Silk** and **Shimmer**. The client keeps all three in production (2026-12-18). `assets/js/motif-switcher.js` keeps the choice in `localStorage` (`symmetry.motif`) and in `?motif=` (dropped again for Text); an inline script in `split.html` applies it before the first layout. Styles are in `assets/css/motifs.css`. `motifs.html`, where they were explored with a tab bar at the bottom, now redirects to `split.html` with its query, so old links still open their motif.
+`index.html` offers three motifs, chosen under **Drawn as** at the top of the string settings panel (`split-tune.js`): **Text** (the article, the default; its id stays `article`), **Silk** and **Shimmer**. The client keeps all three in production (2026-12-18). `assets/js/motif-switcher.js` keeps the choice in `localStorage` (`symmetry.motif`) and in `?motif=` (dropped again for Text); an inline script in `split.html` applies it before the first layout. Styles are in `assets/css/motifs.css`. `motifs.html`, where they were explored with a tab bar at the bottom, now redirects to the homepage with its query, so old links still open their motif.
 
 - Motifs, in this order: **Text**, **Silk** and **Shimmer**. DNA, Pearls and Glow were dropped at the client's request (2026-12-18), then Keywords and Harp the same day. The keywords layout (`setLinesKW()`, `data-highlights`) is still in `split.js`, unused; the notes below describe it in case it comes back. The canvas motifs are defined in `assets/js/split-motifs.js` (`window.SplitMotifs`); each gives a row pitch, draws on one canvas from the shared string state, and may run idle.
 - Physics, input (push, pluck, scroll playing), sound and the settings panel are shared with the text through `split-strings.js`. Its rows come from `__split.slotsFor(pitch, opts)`.
@@ -96,11 +98,11 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
 
 ## Glass floaters (credits and string settings)
 
-Both are clear white glass (`.credit.glass, .tune.glass` in `site.css`; plain `.glass` is a light grey version with a white sheen, kept in case it's wanted). Closed, the string settings button takes the neck sound button's shadow, as the open card's long one vanishes under a 44px button. They sit as far from the sides as from the bottom on `split.html`: `left`/`right` are `var(--fx)`, `bottom` is `var(--fb)` (16px on phones, about 26px at 1440), and `split.css` sets `:root { --fx: var(--fb) }`. The page content, nav and headline keep the wider side margin `--m` (`clamp(16px, 4.4vw, 64px)`, about 63px at 1440), so the headline lines up with the nav links (2026-12-18; a brief try with `--m` equal to `--fb` was undone). In `site.css` `--fx` defaults to `--m`, so the archived version A keeps its floaters in line with its nav. `split.js` reads `--m` from CSS through a probe element, so change it in CSS only. Under 860px only one can be open at a time (`data-floater` on `<html>`); under 560px the credits pill drops "Read more".
+Both are clear white glass (`.credit.glass, .tune.glass` in `site.css`; plain `.glass` is a light grey version with a white sheen, kept in case it's wanted). Closed, the string settings button takes the neck sound button's shadow, as the open card's long one vanishes under a 44px button. They sit as far from the sides as from the bottom on the homepage: `left`/`right` are `var(--fx)`, `bottom` is `var(--fb)` (16px on phones, about 26px at 1440), and `split.css` sets `:root { --fx: var(--fb) }`. The page content, nav and headline keep the wider side margin `--m` (`clamp(16px, 4.4vw, 64px)`, about 63px at 1440), so the headline lines up with the nav links (2026-12-18; a brief try with `--m` equal to `--fb` was undone). In `site.css` `--fx` defaults to `--m`, so the archived version A keeps its floaters in line with its nav. `split.js` reads `--m` from CSS through a probe element, so change it in CSS only. Under 860px only one can be open at a time (`data-floater` on `<html>`); under 560px the credits pill drops "Read more".
 
 **Credits** (bottom left): a glass pill ("Made by Vako Shvili · Read more"). It opens into a card on hover, click or keyboard (`site.js`), with Vako's portrait (`assets/img/vako-portrait-*.webp`, `vako-avatar-*.webp`, from `~/Documents/Profile Photos/Vako Avatar.png`), "Hey, I'm Vako!" and credits: Marina Budarina's Chimes, strings physics "inspired by Liam Egan", and Reckless by Displaay (the logo-idea credit was removed on 2026-12-19). Black-and-white portraits were tried on 2026-12-19; the client kept the colour photo. The YouTube tutorial link is a placeholder (`data-video`) until the video URL is known.
 
-## The outline editor (split.html?edit)
+## The outline editor (index.html?edit)
 
 The editor overlays a red line along the outline and a blue line at the crop:
 - **Drag** a point to move it; the text reflows live.
@@ -113,8 +115,8 @@ Edits are saved in the browser's `localStorage` under the key `ivoire.split.shap
 
 To make a shape permanent:
 1. Paste the `shape` values into `SHAPE` in `split.js`.
-2. Set `data-crop` in `split.html` to the `crop` value.
-3. Bump `split.js?v=` in `split.html`.
+2. Set `data-crop` in `index.html` to the `crop` value.
+3. Bump `split.js?v=` in `index.html`.
 
 If the photo is ever replaced with one framed differently, the shape's fractions no longer match. Fit `x_new = a·x_old + b` (plus a small height offset) by comparing the old and new `figure-contour.js` outlines, then transform `SHAPE` and the crop. That was done once already; the old contour is in `assets/raw/backup-v1/`.
 
@@ -126,7 +128,7 @@ If the photo is ever replaced with one framed differently, the shape's fractions
 - **Background removal:** Nano Banana 3 (`gemini-nano-banana-3`) re-rendered the photo on pure white (`assets/raw/w_nb3_1.png`; `w_nb3_2.png` is an alternative).
   - `scripts/matte_white.py` turns that into a transparent PNG: alpha comes from distance-to-white, and colour is un-mixed from white so hair strands stay natural.
   - The client asked for this route because the earlier green-screen key (`scripts/key.py`) made the hair look choppy. **Don't go back to green keying.**
-- **Swap:** `python3 scripts/swap.py <transparent.png> --no-grade` exports `assets/img/figure-{1200,1800,2600,3600}.webp` and `assets/js/figure-contour.js`, and updates the srcset, version stamps and img size in `split.html`. If the framing changes, remap `SHAPE` and `data-crop` too (see above).
+- **Swap:** `python3 scripts/swap.py <transparent.png> --no-grade` exports `assets/img/figure-{1200,1800,2600,3600}.webp` and `assets/js/figure-contour.js`, and updates the srcset, version stamps and img size in `index.html`. If the framing changes, remap `SHAPE` and `data-crop` too (see above).
 - **Hair and eye fix (2026-12-17):** the client found the hair edge ragged and the eye odd (the original's lashes stick out past her profile).
   - Stitching patches from separate masked model passes into one photo looked like "a frankenstein": each patch had its own render and light. **Don't composite model patches into the face.**
   - What we do instead is a single pass: the whole live figure goes to `gpt-image-2.6-flare` (images/edits, `background: transparent`, 2336×3504, quality high) with one prompt that fixes the hair and the eye together. Three takes are in `assets/raw/take-{1,2,3}.png`.
@@ -140,12 +142,12 @@ If the photo is ever replaced with one framed differently, the shape's fractions
 
 ## Cache busting
 
-Assets are linked with `?v=…`, and the in-app browser caches hard. After editing `split.js`, `split.css` or the figure, bump the version in `split.html` (and in the two preview pages while they exist).
+Assets are linked with `?v=…`, and the in-app browser caches hard. After editing `split.js`, `split.css` or the figure, bump the version in `index.html` (and in the two preview pages while they exist).
 
 ## Testing checklist
 
 Do this after any change to the hero:
-- Screenshot `split.html?still` at 1440×900, 1024×768, 820×1180, 390×844 and 360×740.
+- Screenshot `index.html?still` (or `/?still`) at 1440×900, 1024×768, 820×1180, 390×844 and 360×740.
 - Check that every line in the silhouette is full and that its right edge follows the outline smoothly.
 - Check for no horizontal page scroll: `document.documentElement.scrollWidth === innerWidth`.
 - Check that the headline and CTA don't overlap the photo or the text.
@@ -154,7 +156,7 @@ Do this after any change to the hero:
 
 ## Open items and next steps
 
-- The client approved `split.html` as final on 2026-12-17: photo, outline, scale, copper type, headline and CTA. Treat any further change as a new request.
+- The client approved the split homepage (now `index.html`) as final on 2026-12-17: photo, outline, scale, copper type, headline and CTA. Treat any further change as a new request.
 - The neck section of the client's outline is very narrow, so a few lines there hold a single word and look ragged. Ask before changing the shape. Options:
   - shorter words at the start of the article;
   - a smaller minimum line width.

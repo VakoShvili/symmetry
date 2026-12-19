@@ -1,4 +1,210 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Symmetry by Vako</title>
-<meta http-equiv="refresh" content="0; url=split.html"><link rel="canonical" href="split.html"></head>
-<body><a href="split.html">Symmetry</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Symmetry by Vako</title>
+  <!-- Version B: the photograph is cropped on a vertical line; the article recreates her other half -->
+  <meta name="description" content="Symmetry is an aesthetic clinic for every chapter of a woman's life: medical skin care, considered injectables and body treatments, planned by doctors who listen first.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="assets/fonts/reckless-vf-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/zalando-sans-expanded-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/zalando-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high"
+        imagesrcset="assets/img/figure-1200.webp?v=6b23e85f 414w, assets/img/figure-1800.webp?v=6b23e85f 621w, assets/img/figure-2600.webp?v=6b23e85f 898w, assets/img/figure-3600.webp?v=6b23e85f 1243w"
+        imagesizes="(max-width: 699px) 140vw, 50vw">
+  <link rel="stylesheet" href="assets/css/site.css?v=20">
+  <link rel="stylesheet" href="assets/css/split.css?v=19">
+  <link rel="stylesheet" href="assets/css/motifs.css?v=4">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" data-nav>
+    <nav class="nav__inner" aria-label="Primary">
+      <ul class="nav__links nav__links--left">
+        <li><a href="#treatments">Treatments</a></li>
+      </ul>
+      <a class="brand" href="#top" aria-label="Symmetry, home"><img class="brand__mark" src="assets/img/logo.svg?v=4" alt="" width="136" height="39"></a>
+      <ul class="nav__links nav__links--right">
+        <li><a class="nav__book" href="#contact">Book a consultation</a></li>
+      </ul>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>
+        <span class="nav__toggle-label">Menu</span>
+      </button>
+    </nav>
+    <div class="menu" id="menu" hidden data-menu>
+      <ul>
+        <li><a href="#treatments">Treatments</a></li>
+        <li><a href="#contact">Book a consultation</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main">
+        <!-- ============ HERO (version B): cropped photograph + the article in the shape of her other half ============ -->
+    <section class="split" id="top" aria-labelledby="split-title" data-split data-crop="0.5481">
+      <div class="split__head" data-head>
+        <h1 id="split-title" class="split__title"><span>Wear your years</span><br> beautifully.</h1>
+      </div>
+      <div class="split__cta" data-cta>
+        <p class="split__intro">Medical skin care, considered injectables and body treatments, planned by doctors who listen first.</p>
+        <div class="split__actions">
+          <a class="btn" href="#contact">Book a consultation</a>
+          <a class="textlink" href="#treatments">See all treatments</a>
+        </div>
+      </div>
+      <div class="split__stage" data-stage>
+        <img class="split__photo" data-figure
+             src="assets/img/figure-1800.webp?v=6b23e85f"
+             srcset="assets/img/figure-1200.webp?v=6b23e85f 414w, assets/img/figure-1800.webp?v=6b23e85f 621w, assets/img/figure-2600.webp?v=6b23e85f 898w, assets/img/figure-3600.webp?v=6b23e85f 1243w"
+             sizes="(max-width: 699px) 140vw, 50vw"
+             width="1725" height="4997" fetchpriority="high"
+             alt="A woman in a long-sleeved, fitted cream gown with a draped hip, one hand on her waist, her long wavy hair falling across her face. The photograph is cut on a vertical line through her figure.">
+        <!-- the opening of the article is set inside the outline of her missing half (filled by split.js) -->
+        <div class="split__text" data-text></div>
+        <!-- the lines are strings: hover to play them. split-strings.js places and shows this switch -->
+        <button class="snd" type="button" data-sound aria-pressed="false" hidden>
+          <svg class="snd__icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path class="snd__body" d="M3.5 7.75h2.9L10 4.6v10.8l-3.6-3.15H3.5z"/>
+            <path class="snd__wave" d="M12.9 7.4a3.7 3.7 0 0 1 0 5.2"/>
+            <path class="snd__wave snd__wave--2" d="M15.1 5.2a6.8 6.8 0 0 1 0 9.6"/>
+            <path class="snd__x" d="M13 8.2l3.6 3.6m0-3.6L13 11.8"/>
+          </svg>
+          <span class="snd__label" data-sound-label>Sound off</span>
+          <span class="snd__hint">Run your cursor across the lines</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ The text drawn inside her outline (decorative; split.js reads it from here) ============ -->
+    <div class="split__source" data-article hidden aria-hidden="true">
+      <p>There is a particular hour in Paris, just after the shutters go up along the Rue Imaginaire, when the light comes in low and level and forgives almost everything. It settles on the cheekbone, finds the line of the jaw, and leaves the rest of the face in a soft, warm half-shadow. Painters chased that hour for centuries. Photographers still book their models for it. And most of us, if we are honest, have caught our reflection in a shop window at that time of day and thought, for a moment, that we looked exactly like ourselves.</p>
+      <p>That moment is what good care is for. Not a new face, and not a younger one, but the face you recognise, rested and lit from the right side. It is a modest ambition and a surprisingly difficult one, because the things that change our skin over the years rarely announce themselves. Collagen leaves quietly. The sun writes small brown commas across the cheek. A season of poor sleep settles under the eyes and, one morning, decides to stay.</p>
+      <p>The doctors who work here begin with a long conversation, usually forty minutes, sometimes more. They ask about work and sleep, about the medicines in the bathroom cabinet and the ones you stopped taking, about the summers of your twenties and the winters of now. They look at your skin in daylight, beside the tall windows, and again under a lamp that shows what daylight hides. Only then do they talk about treatment, and often the first recommendation is the smallest one: a better cream, a different habit, a pause.</p>
+      <p>When more is needed, it is done in measured steps. A peel that brightens without stripping. Light treatments that fade pigment over a few weeks rather than overnight. Injectables, when they are right, used to soften rather than freeze, so that your face still moves the way your friends expect it to. Nothing is sold in packages, and nothing is pressed on you at the door. The aim is that people notice you look well and cannot quite say why.</p>
+      <p>It helps to remember that skin is not a surface but an organ, and a busy one. It renews itself roughly once a month, faster when we are young and more slowly later, and it keeps a remarkably honest record of how we live. Hormones change its oil and its thickness. Stress shows up as redness long after the deadline has passed. Pregnancy can leave a mask of pigment that lingers for a year. None of this is a failing. It is simply information, and a good clinic reads it carefully before reaching for a needle.</p>
+      <p>The same patience applies to the body. Contouring, when it is honest, is about proportion and comfort: a waist that sits where your clothes expect it, skin that feels firm again after a pregnancy or a long illness. Results arrive gradually, over months, the way a garment settles after a few wears and begins to look as though it was always yours.</p>
+      <p>There is a reason the fitting room and the consulting room have so much in common. In both, a good professional looks first and speaks second. In both, the best result is the one that disappears into the person wearing it. A beautiful dress is not the one people remember; it is the one that made them remember the woman. Good skin works in the same quiet way. It does not ask to be looked at. It simply lets the light do what it has always wanted to do: settle on the cheekbone, find the line of the jaw, and leave the rest in a warm and forgiving shade.</p>
+      <p>Winter is the season to begin. The light is kinder, the sun is lower and weaker, and the skin, freed from the long glare of summer, is ready to recover. Treatments that would need careful protection in July can be done in January with little fuss, and by the time the first warm weekend arrives, the work has settled in and looks like nothing more than a good night's sleep.</p>
+      <p>People sometimes arrive with a photograph of someone else. We understand the impulse, and we look at it carefully, because it tells us what they admire: a clear complexion, a well-rested eye, a jaw that catches the light. But we always return to the face in front of us, which has its own architecture and its own history, and which will be more beautiful made more like itself than made like anyone else.</p>
+      <p>Between visits there is homework, and it is modest. Clean gently, morning and evening. Wear sunscreen every day, even in the grey months, even in town. Drink water, sleep when you can, and treat the skin around your eyes as you would treat a silk blouse: with patience, and never in a hurry. Most of what keeps a face well happens far from any clinic.</p>
+      <p>So come in the morning, if you can. Bring your questions and the list of things you have tried. We will sit by the window and begin with a conversation.</p>
+    </div>
+
+    <!-- ============ TREATMENTS ============ -->
+    <section class="section treatments" id="treatments" aria-labelledby="treatments-title">
+      <div class="wrap tx__grid">
+        <header class="tx__head">
+          <h2 id="treatments-title" class="section__title">Treatments</h2>
+          <p class="section__lede">Every plan starts with a forty-minute consultation. We look at your skin, your health and your calendar, then recommend as little as will make a difference.</p>
+          <a class="textlink" href="#contact">Book a consultation</a>
+        </header>
+        <ol class="tx">
+          <li class="tx__item">
+            <a class="tx__link" href="#contact">
+              <span class="tx__num" aria-hidden="true">01</span>
+              <span class="tx__body">
+                <h3 class="tx__name">Skin renewal</h3>
+                <span class="tx__desc">Medical facials, peels and skin boosters that rebuild the barrier and bring back light.</span>
+              </span>
+              <span class="tx__meta"><span>60 min</span><span>Monthly, in a course of three</span></span>
+            </a>
+          </li>
+          <li class="tx__item">
+            <a class="tx__link" href="#contact">
+              <span class="tx__num" aria-hidden="true">02</span>
+              <span class="tx__body">
+                <h3 class="tx__name">Lines &amp; volume</h3>
+                <span class="tx__desc">Injectables dosed with restraint, to soften rather than freeze, and to restore rather than add.</span>
+              </span>
+              <span class="tx__meta"><span>30 min</span><span>Reviewed after two weeks</span></span>
+            </a>
+          </li>
+          <li class="tx__item">
+            <a class="tx__link" href="#contact">
+              <span class="tx__num" aria-hidden="true">03</span>
+              <span class="tx__body">
+                <h3 class="tx__name">Laser &amp; light</h3>
+                <span class="tx__desc">Pigmentation, redness and texture, treated with devices chosen for your skin type and season.</span>
+              </span>
+              <span class="tx__meta"><span>45 min</span><span>Best begun in winter</span></span>
+            </a>
+          </li>
+          <li class="tx__item">
+            <a class="tx__link" href="#contact">
+              <span class="tx__num" aria-hidden="true">04</span>
+              <span class="tx__body">
+                <h3 class="tx__name">Body contouring</h3>
+                <span class="tx__desc">Non-surgical sculpting and skin tightening for the areas that stopped listening to the gym.</span>
+              </span>
+              <span class="tx__meta"><span>60 min</span><span>Results over three months</span></span>
+            </a>
+          </li>
+          <li class="tx__item">
+            <a class="tx__link" href="#contact">
+              <span class="tx__num" aria-hidden="true">05</span>
+              <span class="tx__body">
+                <h3 class="tx__name">Hormonal health</h3>
+                <span class="tx__desc">Perimenopause and menopause care with our gynaecologist, because skin often starts there.</span>
+              </span>
+              <span class="tx__meta"><span>50 min</span><span>With blood tests on the day</span></span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot" id="contact">
+    <div class="wrap foot__grid">
+      <a class="brand brand--foot" href="#top" aria-label="Symmetry, home"><img class="brand__mark" src="assets/img/logo.svg?v=4" alt="" width="136" height="39"></a>
+      <p class="foot__line">Aesthetic medicine for every chapter.</p>
+      <ul class="foot__links">
+        <li><a href="#treatments">Treatments</a></li>
+        <li><a href="tel:+33100000000">Call to book</a></li>
+      </ul>
+      <p class="foot__visit">14 Rue Imaginaire, 75008 Paris · Monday to Saturday, 9:00 to 19:00 · <a href="tel:+33100000000">+33 1 00 00 00 00</a></p>
+      <p class="foot__small">© Symmetry. Template content: replace names, address and copy with your own.</p>
+    </div>
+  </footer>
+
+  <!-- credits: a glass floater, bottom left; opens on hover, click or focus (site.js) -->
+  <aside class="credit glass" data-credit aria-label="About this page">
+    <div class="credit__panel" id="credit-panel" data-credit-panel inert>
+      <div class="credit__clip">
+        <div class="credit__body">
+          <img class="credit__photo" src="assets/img/vako-portrait-480.webp" srcset="assets/img/vako-portrait-480.webp 480w, assets/img/vako-portrait-960.webp 960w" sizes="324px" width="480" height="480" alt="Vako Shvili" loading="lazy" decoding="async">
+          <h2 class="credit__title">Hey, I'm Vako!</h2>
+          <!-- TODO: link the YouTube video -->
+          <p>This project was showcased on my YouTube video. <a href="#" data-video>Here's a tutorial on how it was created.</a></p>
+          <p>This layout was inspired by beauty magazines that often feature more crazy layouts compared to web design. The idea about the text acting like strings on a harp was inspired by <a href="https://marinabudarina.github.io/chimes/" target="_blank" rel="noopener">Marina Budarina's Chimes</a>. Check her out, she's totally awesome!</p>
+          <ul class="credit__list">
+            <li><span>Strings physics</span><span class="credit__who">Inspired by <a href="https://codepen.io/shubniggurath/pen/ZYpjorm" target="_blank" rel="noopener">Liam Egan</a></span></li>
+            <li><span>Typeface</span><a href="https://displaay.net/typeface/reckless/" target="_blank" rel="noopener">Reckless by Displaay</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <button class="credit__bar" type="button" aria-expanded="false" aria-controls="credit-panel" data-credit-toggle>
+      <img class="credit__avatar" src="assets/img/vako-avatar-96.webp" srcset="assets/img/vako-avatar-96.webp 1x, assets/img/vako-avatar-192.webp 2x" width="32" height="32" alt="">
+      <span class="credit__made">Made by Vako Shvili</span>
+      <span class="credit__more">Read more</span>
+      <span class="credit__icon" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M5 1v8M1 5h8"/></svg></span>
+    </button>
+  </aside>
+
+  <!-- what the strings are drawn as (Text, Silk, Shimmer; chosen in the string settings panel): ?motif=…, else the last one chosen here, else the text -->
+  <script>(function () { var q = location.search.match(/[?&]motif=([a-z]+)/), m = q && q[1], ok = /^(article|silk|shimmer)$/; try { if (!ok.test(m)) m = localStorage.getItem('symmetry.motif'); } catch (e) {} document.querySelector('[data-split]').setAttribute('data-motif', ok.test(m) ? m : 'article'); })();</script>
+  <script src="assets/js/figure-contour.js?v=6b23e85f"></script>
+  <script src="assets/js/split.js?v=44"></script>
+  <script src="assets/js/string-sound.js?v=1"></script>
+  <script src="assets/js/split-motifs.js?v=12"></script>
+  <script src="assets/js/split-strings.js?v=17"></script>
+  <script src="assets/js/split-tune.js?v=12"></script>
+  <script src="assets/js/motif-switcher.js?v=5"></script>
+  <script src="assets/js/site.js?v=7"></script>
+</body>
+</html>
