@@ -116,7 +116,7 @@
     idle: true,
     icon: '<path d="M2.5 6.2c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0M2.5 10c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0M2.5 13.8c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0"/>',
     lede: 'Every line beside her is a silk thread, tied at the cut and at her outline, and draped like her gown from her brow down. They breathe a little on their own.',
-    settings: { tone: 'musicbox' },   // its own instrument (the text keeps the harp)
+    settings: { tone: 'musicbox', scale: 'pentatonic', root: 44 },   // its own sound: music box, pentatonic on G#2 (the text keeps its harp)
     smooth: 0.3,    // rounder bends than the text: see split-strings.js
     pitch: (s) => Math.max(3, s.lh * 0.36),
     slot: (s) => ({ gap: Math.round(s.fs * 0.25), minW: 2, crown: CROWN }),
@@ -168,7 +168,8 @@
     name: 'Shimmer',
     idle: true,
     // its own starting brush (client's request 2026-12-19): the strongest the slider allows, and 75% of its size range
-    settings: { field: 125, strength: 10, tone: 'xylophone' },
+    // its own brush, and its own sound: xylophone, pentatonic on A3, notes 20% longer than the text's (1.2)
+    settings: { field: 125, strength: 10, tone: 'xylophone', scale: 'pentatonic', root: 57, ring: 1.45 },
     icon: '<g fill="currentColor" stroke="none"><circle cx="3.6" cy="6.2" r=".75"/><circle cx="6.6" cy="12.6" r=".75"/><circle cx="11.4" cy="16" r=".8"/><circle cx="3.8" cy="15.6" r=".55"/><circle cx="8.6" cy="4.2" r=".55"/><circle cx="16.4" cy="15.2" r=".55"/><circle cx="9.6" cy="9.4" r=".5"/></g><path d="M14.4 3.6v6.6M11.1 6.9h6.6"/>',
     lede: 'Every line beside her is a drift of powder, densest where it meets her and fading towards her edge. Run the cursor through it and the specks part around it, then settle back.',
     pitch: (s) => s.lh * 0.78,
