@@ -94,6 +94,27 @@
 
   // ---------- motifs: what the strings are drawn as ----------
   const MOTIFS = () => (window.SplitMotifs && window.SplitMotifs.list) || {};
+  /* A motif may start some settings elsewhere (motif.settings; shimmer: a bigger, stronger brush). Each
+     motif keeps its own values of those, so a change made on one doesn't carry into another. */
+  const BASE = Object.assign({}, P);   // where a motif without settings of its own starts (incl. ?tune)
+  const own = {};                      // motif id -> its values of the settings some motif sets
+  const motifKeys = () => {
+    const ks = new Set();
+    Object.values(MOTIFS()).forEach((m) => m && m.settings && Object.keys(m.settings).forEach((k) => ks.add(k)));
+    return [...ks];
+  };
+  /** where the settings start for a motif (this device's START, with the motif's own settings over it) */
+  function startFor(id) {
+    const M = MOTIFS()[id];
+    return Object.assign({}, START, (M && M.settings) || {});
+  }
+  function swapSettings(from, to) {
+    const ks = motifKeys();
+    if (!ks.length) return;
+    if (from) { own[from] = {}; ks.forEach((k) => { own[from][k] = P[k]; }); }
+    const M = MOTIFS()[to], set = (M && M.settings) || {};
+    ks.forEach((k) => { P[k] = own[to] && k in own[to] ? own[to][k] : k in set ? set[k] : BASE[k]; });
+  }
   let motif = null;         // a canvas motif, or null for the text
   let motifId = null;
   let cvs = null, cx = null, view = null;   // the motif's canvas and where it sits in the stage
@@ -110,6 +131,7 @@
     const M = MOTIFS()[id];
     const changed = motifId !== null && id !== motifId;
     const first = motifId === null;
+    if (first || changed) swapSettings(first ? null : motifId, id);
     motifId = id;
     motif = M && M.draw ? M : null;
     root.setAttribute('data-motif-kind', motif ? 'canvas' : 'text');
@@ -812,6 +834,11 @@
     P, DEFAULTS, KEY,
     /** where the settings start on this device (DEFAULTS, with touchVolume as the volume on touch screens) */
     START,
+    /** where the settings start for a motif (default: the one drawn now), and the settings motifs may set */
+    startFor: (id) => startFor(id || motifId || 'article'),
+    get motifKeys() { return motifKeys(); },
+    /** the text's values of those (for Copy settings: DEFAULTS holds the text's) */
+    get textValues() { const o = {}; motifKeys().forEach((k) => { o[k] = motifId === 'article' ? P[k] : own.article ? own.article[k] : BASE[k]; }); return o; },
     get touch() { return !hover.matches; },
     get strings() { return S; },
     get geo() { return geo; },

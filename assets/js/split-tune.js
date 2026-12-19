@@ -282,7 +282,9 @@
   function save() {
     if (!TUNE) return;   // a visitor's changes last until the page reloads
     const diff = {};
-    Object.keys(START).forEach((k) => { if (P[k] !== START[k]) diff[k] = P[k]; });
+    // a motif's own settings (shimmer's brush) aren't saved: what is kept is the text's
+    const vals = Object.assign({}, P, api.textValues || {});
+    Object.keys(START).forEach((k) => { if (vals[k] !== START[k]) diff[k] = vals[k]; });
     try { localStorage.setItem(KEY, JSON.stringify(diff)); } catch (e) { /* ignore */ }
   }
   function set(k, v, quiet) {
@@ -380,14 +382,16 @@
       if (SND() && P.sound) SND().unlock();
       api.strum();
     } else if (act === 'reset') {
+      const start = api.startFor ? api.startFor() : START;   // a motif may start some settings elsewhere
       Object.keys(DEFAULTS).forEach((k) => {
-        if (k === 'sound' || P[k] === START[k]) return;
-        P[k] = START[k]; api.changed(k);
+        if (k === 'sound' || P[k] === start[k]) return;
+        P[k] = start[k]; api.changed(k);
       });
       save(); syncAll();
       say('Back to the original settings.');
     } else if (act === 'copy') {
-      const out = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, P[k]]));
+      // DEFAULTS holds the text's values; a motif's own (shimmer's brush) live in split-motifs.js
+      const out = Object.assign(Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, P[k]])), api.textValues || {});
       // on a touch screen the volume slider sets the touch volume; the desktop one stays as it was
       if (api.touch) Object.assign(out, { volume: DEFAULTS.volume, touchVolume: P.volume });
       const json = JSON.stringify(out, null, 2);

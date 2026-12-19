@@ -166,6 +166,8 @@
   list.shimmer = {
     name: 'Shimmer',
     idle: true,
+    // its own starting brush (client's request 2026-12-19): the strongest the slider allows, and 75% of its size range
+    settings: { field: 125, strength: 10 },
     icon: '<g fill="currentColor" stroke="none"><circle cx="3.6" cy="6.2" r=".75"/><circle cx="6.6" cy="12.6" r=".75"/><circle cx="11.4" cy="16" r=".8"/><circle cx="3.8" cy="15.6" r=".55"/><circle cx="8.6" cy="4.2" r=".55"/><circle cx="16.4" cy="15.2" r=".55"/><circle cx="9.6" cy="9.4" r=".5"/></g><path d="M14.4 3.6v6.6M11.1 6.9h6.6"/>',
     lede: 'Every line beside her is a drift of powder, densest where it meets her and fading towards her edge. Run the cursor through it and the specks part around it, then settle back.',
     pitch: (s) => s.lh * 0.78,
