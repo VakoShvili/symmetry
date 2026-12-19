@@ -19,7 +19,7 @@ Below the hero, `index.html` has only the treatments list and the footer (the Ap
 - Intro ("Medical skin care…"): 24px on wide screens, 140% line height.
 - Serif everywhere: **Reckless VF** ("Standard M Light": `wdth` 100, `CNTR` 50, `wght` 200), set via `--serif`, `--serif-wght` and `--serif-axes` in `site.css`. All Reckless is set at **110% line height** (`--serif-lh`) with **no letter spacing**, including the silhouette text.
 - Hero headline: Reckless **Standard XL Light** (`CNTR` 100, `wght` 200), with "Wear your years" kept on the first line. Intro ("Medical skin care…"): **Standard M Regular** (`CNTR` 50, `wght` 400). `assets/fonts/reckless-vf-latin.woff2` is a Latin subset of the **TRIAL** font from the client's machine; a web licence from Displaay is needed before shipping.
-- Sans: body text is **Zalando Sans** (`--sans`); links, labels, small uppercase titles and the logo are **Zalando Sans Expanded** (`--sans-x`) (OFL, from Google Fonts, self-hosted in `assets/fonts`). It runs wide, so uppercase tracking is .07em and body text is 15px. Jost and Bodoni Moda are no longer used.
+- Sans: body text is **Zalando Sans** (`--sans`); links, labels, small uppercase titles and the logo are **Zalando Sans Expanded** (`--sans-x`) (OFL, from Google Fonts, self-hosted in `assets/fonts`). It runs wide, so uppercase tracking is .07em and body text is 15px. Jost and Bodoni Moda, from an older version, were deleted on 2026-12-19.
 - No italics and no accent colour in headlines: the client called that "really AI".
 
 ## Published

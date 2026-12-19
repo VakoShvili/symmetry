@@ -48,5 +48,5 @@ If you use it in a project, a credit to **Vako Shvili** with a link to this repo
 
 The licence doesn't cover:
 
-- **Fonts** in `assets/fonts/`. Each keeps its own licence: Reckless is a paid font from Displaay (see above); Zalando Sans, Zalando Sans Expanded, Jost and Bodoni Moda are under the SIL Open Font License.
+- **Fonts** in `assets/fonts/`. Each keeps its own licence: Reckless is a paid font from Displaay (see above); Zalando Sans and Zalando Sans Expanded are under the SIL Open Font License.
 - **My Photo** in `assets/img/` (`vako-*.webp`).

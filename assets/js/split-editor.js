@@ -29,8 +29,8 @@
     .sx__croph { fill:#1f6feb; cursor:ew-resize; }
     .sx.is-dragging, .sx.is-dragging * { cursor:grabbing; }
     .sx-panel { position:fixed; right:16px; bottom:16px; z-index:100; width:300px; background:#fff; color:#171412;
-      border:1px solid #d8d2ca; box-shadow:0 8px 30px rgba(0,0,0,.12); font:13px/1.45 Jost, system-ui, sans-serif; padding:14px; }
-    .sx-panel h2 { font:500 11px/1 Jost, sans-serif; letter-spacing:.14em; text-transform:uppercase; margin:0 0 8px; }
+      border:1px solid #d8d2ca; box-shadow:0 8px 30px rgba(0,0,0,.12); font:13px/1.45 var(--sans); padding:14px; }
+    .sx-panel h2 { font:500 10px/1 var(--sans-x); letter-spacing:.07em; text-transform:uppercase; margin:0 0 8px; }
     .sx-panel p { margin:0 0 10px; color:#6b645d; }
     .sx-panel .row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
     .sx-panel button { font:inherit; font-size:12px; padding:6px 10px; border:1px solid #171412; background:#fff; cursor:pointer; }
