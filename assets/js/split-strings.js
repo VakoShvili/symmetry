@@ -66,7 +66,7 @@
     autoSound: true,   // the first click or tap anywhere turns the sound on (browsers need one)
     volume: 0.4,
     touchVolume: 0.05, // the volume on touch screens (phones and tablets), where the speaker is close
-    tone: 'harp',      // 'nylon' | 'steel' | 'harp'
+    tone: 'harp',      // 'harp' | 'xylophone' | 'piano' | 'violin' | 'musicbox' | 'glass' (string-sound.js)
     ring: 1.2,         // how long a note rings, times the tone's own length
     scale: 'minor',    // 'pentatonic' | 'major' | 'minor' | 'free'
     root: 54,          // MIDI note of the longest line (54 = F#3)
@@ -77,6 +77,7 @@
   const START = Object.assign({}, DEFAULTS, hover.matches ? {} : { volume: DEFAULTS.touchVolume });
   const P = Object.assign({}, START);
   if (TUNE) { try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* ignore */ } }
+  if (window.StringSound && !window.StringSound.tones.includes(P.tone)) P.tone = 'harp';   // a saved instrument since dropped
   // a mute lasts for this visit only: on the next one, the first click turns the sound on again
   try { localStorage.removeItem(MUTE_KEY); if (sessionStorage.getItem(MUTE_KEY) === 'off') P.sound = false; } catch (e) { /* ignore */ }
 
