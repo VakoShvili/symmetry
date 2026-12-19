@@ -24,7 +24,7 @@ Below the hero, `split.html` has only the treatments list and the footer (the Ap
 
 ## Published
 
-- Public repo: https://github.com/VolkerShmuley/symmetry (branch `main`). GitHub Pages serves `main` at https://volkershmuley.github.io/symmetry/; `index.html` redirects to `split.html`.
+- Public repo: https://github.com/VakoShvili/symmetry (branch `main`). GitHub Pages serves `main` at https://vakoshvili.github.io/symmetry/; `index.html` redirects to `split.html`.
 - The client chose to publish it as a demo **with the trial Reckless font included** (2026-12-17). `assets/raw/` is git-ignored (256 MB of source photos and model outputs).
 - Push to `main` to update the site.
 
