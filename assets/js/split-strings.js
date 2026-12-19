@@ -66,7 +66,7 @@
     autoSound: true,   // the first click or tap anywhere turns the sound on (browsers need one)
     volume: 0.4,
     touchVolume: 0.05, // the volume on touch screens (phones and tablets), where the speaker is close
-    tone: 'harp',      // 'harp' | 'xylophone' | 'piano' | 'violin' | 'musicbox' | 'glass' (string-sound.js)
+    tone: 'harp',      // 'harp' | 'musicbox' | 'xylophone' (string-sound.js); Silk and Shimmer start on their own (split-motifs.js)
     ring: 1.2,         // how long a note rings, times the tone's own length
     scale: 'minor',    // 'pentatonic' | 'major' | 'minor' | 'free'
     root: 54,          // MIDI note of the longest line (54 = F#3)
@@ -132,7 +132,10 @@
     const M = MOTIFS()[id];
     const changed = motifId !== null && id !== motifId;
     const first = motifId === null;
-    if (first || changed) swapSettings(first ? null : motifId, id);
+    if (first || changed) {
+      swapSettings(first ? null : motifId, id);
+      if (SND()) SND().set({ volume: P.volume, tone: P.tone, ring: P.ring });   // a motif may have its own instrument
+    }
     motifId = id;
     motif = M && M.draw ? M : null;
     root.setAttribute('data-motif-kind', motif ? 'canvas' : 'text');
