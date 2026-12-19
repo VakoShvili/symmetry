@@ -27,6 +27,8 @@ Below the hero, `index.html` has only the treatments list and the footer (the Ap
 - Public repo: https://github.com/VakoShvili/symmetry (branch `main`). GitHub Pages serves `main` at https://vakoshvili.github.io/symmetry/; the homepage is `index.html`, so the base URL serves it directly (2026-12-19). `split.html` and `motifs.html` are redirects to it that keep their query, so old links (`?edit`, `?tune`, `?motif=`) still work.
 - The client chose to publish it as a demo **with the trial Reckless font included** (2026-12-17). `assets/raw/` is git-ignored (256 MB of source photos and model outputs).
 - Push to `main` to update the site.
+- `README.md` (2026-12-19) has the about-me, YouTube link (@vako.shvili), contact (issues, vako@vakoshvili.com), credits and a note that Reckless is a paid font that needs a licence. Keep its font section in step if the way Reckless is shipped changes.
+- Commits in this repo use the GitHub noreply address (set in the repo's git config, 2026-12-19); the 25 commits before that carry the personal Gmail address.
 
 ## Run it
 

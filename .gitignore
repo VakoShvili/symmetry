@@ -2,3 +2,6 @@
 assets/raw/
 .DS_Store
 .claude/settings.local.json
+
+# local screenshots and phone photos (may carry location data)
+archive/Screenshots/
