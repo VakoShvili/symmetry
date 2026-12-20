@@ -195,8 +195,21 @@ html.still .snd { transition-delay: 0s; }
 .tune__sound[aria-pressed="true"] .snd__x { opacity: 0; }
 .tune__sound[hidden] { display: none; }
 
+.tune__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 16px 0 2px; padding: 3px; border-radius: 999px; background: rgba(23, 20, 18, .06); }
+.tune__tab {
+  display: flex; align-items: center; justify-content: center; min-width: 0; height: 34px; margin: 0; padding: 0 6px;
+  border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
+  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; transition: background-color .25s, color .25s, box-shadow .25s;
+}
+.tune__tab:hover { color: var(--ink); }
+.tune__tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(23, 20, 18, .12); }
+/* switching Basic / All settings: the panel eases to the new height (split-tune.js) */
+.tune__groups { transition: height .45s var(--ease); }
+
 .tune__sec { margin-top: 18px; }
-.tune__head + .tune__sec { margin-top: 14px; }
+.tune__sec[hidden] { display: none; }
+.tune__set .tr__top { margin-bottom: 8px; }
+.tune__sec > * + .tune__set, .tune__set + .tr, .tune__set + .tune__check { margin-top: 14px; }
 .tune__sec h3 { margin: 0 0 10px; font: 500 10px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .tune__sec [hidden] { display: none; }
 
@@ -252,6 +265,9 @@ html.still .snd { transition-delay: 0s; }
   font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; transition: background-color .2s, border-color .2s;
 }
 .tune__btn:hover { border-color: var(--ink); }
+.tune__btn[hidden] { display: none; }
+/* a phone: Strum, Reset and Copy settings stay on one row */
+@media (max-width: 420px) { .tune__actions { gap: 6px; } .tune__btn { padding: 0 10px; letter-spacing: .05em; } .tune__btn--primary { padding-left: 9px; } .tune__more { display: none; } }
 .tune__btn--primary { padding-left: 12px; background: var(--ink); border-color: var(--ink); color: #fff; }
 .tune__btn--primary:hover { background: #000; }
 .tune__btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }

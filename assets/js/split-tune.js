@@ -2,9 +2,9 @@
    Closed, it is a round button with a lyre. On hover it widens to say "String settings"; a click opens
    the panel, a small playground for visitors: how the strings feel, and how they sound.
 
-   Visitors' changes last until the page reloads. Visitors see one short view (no tabs); index.html?tune adds the
-   owner's controls below it and "Copy settings"; there, changes are saved in this browser and "Copy settings"
-   gives JSON to paste over DEFAULTS in assets/js/split-strings.js. */
+   Visitors' changes last until the page reloads. Two tabs: "Basic" (a short list) and "All settings" (every
+   control, grouped by theme, and "Copy settings", which gives JSON to paste over DEFAULTS in
+   assets/js/split-strings.js). index.html?tune also keeps the changes in this browser. */
 (function () {
   'use strict';
   const api = window.__strings;
@@ -41,54 +41,45 @@
   // tiles: { k, tiles: [[value, name, note?]], small? } · slider: { k, label, min, max, step, ends, log?, show?, mode? } · { k, label, bool: true }
   const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
   const note = (v) => NOTES[v % 12] + (Math.floor(v / 12) - 1);
-  // one view, no tabs: a group's third entry shows it only with a cursor ('cursor') or only where scrolling plays the lines ('scroll')
+  // Two views of one list: "Basic" shows only the controls marked basic; "All settings" shows every control, grouped by theme.
+  // A group's third entry shows it only with a cursor ('cursor'); a control's `when` does the same for one control
+  // ('scroll': only where scrolling plays the lines), and `mode` shows it only for Brush ('push') or Pluck ('pluck').
   const GROUPS = [
     ['How your cursor meets the strings', [
-      { k: 'mode', tiles: [['push', 'Brush', 'A soft field pushes the lines'], ['pluck', 'Pluck', 'Catch a line and let it slip']] },
-      { k: 'depth', label: 'Pull', min: 0.1, max: 2, step: 0.05, ends: ['Light', 'Deep'], mode: 'pluck' },
-    ], 'cursor'],
-    ['When the page scrolls', [
-      { k: 'scrollStrength', label: 'Strength', min: 0.2, max: 2.5, step: 0.05, ends: ['Gentle', 'Strong'] },
-    ], 'scroll'],
-    ['Instrument', [
-      { k: 'tone', preview: true, tiles: [['harp', 'Harp', 'Soft and round'], ['musicbox', 'Music box', 'Small, sparkling'], ['xylophone', 'Xylophone', 'Bright, wooden']] },
-    ]],
-    ['Scale', [
-      { k: 'scale', preview: true, small: true, tiles: [['minor', 'Minor'], ['major', 'Major'], ['pentatonic', 'Pentatonic'], ['free', 'Free']] },
-      { k: 'root', label: 'Pitch', min: 40, max: 66, step: 1, ends: ['Low', 'High'], show: note, preview: true },
-    ]],
-  ];
-  // the owner's controls (index.html?tune), below the visitors' ones
-  if (TUNE) GROUPS.push(
-    ['Owner · Brush', [
+      { k: 'mode', basic: true, tiles: [['push', 'Brush', 'A soft field pushes the lines'], ['pluck', 'Pluck', 'Catch a line and let it slip']] },
       { k: 'field', label: 'Brush size', min: 20, max: 160, step: 1, ends: ['Small', 'Large'], mode: 'push' },
       { k: 'strength', label: 'Strength', min: 0.5, max: 10, step: 0.1, ends: ['Gentle', 'Strong'], mode: 'push' },
+      { k: 'depth', basic: true, label: 'Pull', min: 0.1, max: 2, step: 0.05, ends: ['Light', 'Deep'], mode: 'pluck' },
+      { k: 'finger', label: 'Fingertip', min: 1, max: 60, step: 1, ends: ['Fine', 'Broad'], mode: 'pluck' },
     ], 'cursor'],
-    ['Owner · How they move', [
+    ['When the page scrolls', [
+      { k: 'scroll', label: 'Scrolling plays the lines', small: true, tiles: [['touch', 'Touch screens'], ['always', 'Always'], ['off', 'Off']] },
+      { k: 'scrollStrength', basic: true, when: 'scroll', label: 'Strength', min: 0.2, max: 2.5, step: 0.05, ends: ['Gentle', 'Strong'] },
+      { k: 'pickAt', when: 'scroll', label: 'Where the lines are picked', min: 0.2, max: 0.9, step: 0.01, ends: ['High', 'Low'] },
+    ]],
+    ['How they move', [
       { k: 'tension', label: 'Tension', min: 0.1, max: 2.5, step: 0.01, log: true, ends: ['Loose', 'Tight'] },
       { k: 'damping', label: 'Sustain', min: 0.82, max: 0.995, step: 0.001, ends: ['Settles fast', 'Keeps moving'] },
       { k: 'coupling', label: 'Linked lines', min: 0, max: 0.8, step: 0.01, ends: ['Apart', 'Together'] },
       { k: 'tilt', label: 'Letter tilt', min: 0, max: 1.5, step: 0.01, ends: ['Upright', 'Leaning'] },
+      { k: 'softening', label: 'Softening', min: 0, max: 1, step: 0.01, ends: ['Kinks', 'One curve'] },
+      { k: 'maxSwing', label: 'Max swing', min: 0.2, max: 4, step: 0.05, ends: ['Small', 'Wide'] },
     ]],
-    ['Owner · Sound', [
+    ['Instrument', [
+      { k: 'tone', basic: true, preview: true, tiles: [['harp', 'Harp', 'Soft and round'], ['musicbox', 'Music box', 'Small, sparkling'], ['xylophone', 'Xylophone', 'Bright, wooden']] },
       { k: 'ring', label: 'Note length', min: 0.3, max: 3, step: 0.05, ends: ['Short', 'Long'], preview: true },
       { k: 'volume', label: 'Volume', min: 0, max: 1, step: 0.01, ends: ['Quiet', 'Loud'], show: (v) => Math.round(v * 100) + '%' },
     ]],
-    ['Owner · Physics', [
-      { k: 'softening', label: 'Softening', min: 0, max: 1, step: 0.01, ends: ['Kinks', 'One curve'] },
-      { k: 'maxSwing', label: 'Max swing (line heights)', min: 0.2, max: 4, step: 0.05, ends: ['0.2', '4'] },
-      { k: 'finger', label: 'Fingertip (pluck, px)', min: 1, max: 60, step: 1, ends: ['1', '60'] },
-      { k: 'spread', label: 'Pitch spread', min: 0, max: 1.5, step: 0.01, ends: ['One note', 'Real string'] },
+    ['Scale', [
+      { k: 'scale', basic: true, preview: true, small: true, tiles: [['minor', 'Minor'], ['major', 'Major'], ['pentatonic', 'Pentatonic'], ['free', 'Free']] },
+      { k: 'root', basic: true, label: 'Pitch', min: 40, max: 66, step: 1, ends: ['Low', 'High'], show: note, preview: true },
+      { k: 'spread', label: 'Pitch spread', min: 0, max: 1.5, step: 0.01, ends: ['One note', 'Real string'], preview: true },
     ]],
-    ['Owner · Scrolling plays the lines', [
-      { k: 'scroll', small: true, tiles: [['touch', 'Touch screens'], ['always', 'Always'], ['off', 'Off']] },
-      { k: 'pickAt', label: 'Pick, from the top of the screen', min: 0.2, max: 0.9, step: 0.01, ends: ['High', 'Low'] },
-    ]],
-    ['Owner · Sound switch', [
+    ['Sound switch', [
+      { k: 'switch', label: 'Look', small: true, tiles: [['neck', 'Neck'], ['crown', 'Crown'], ['cursor', 'Cursor'], ['hem', 'Hem']] },
       { k: 'autoSound', label: 'First click anywhere turns the sound on', bool: true },
-      { k: 'switch', small: true, tiles: [['neck', 'Neck'], ['crown', 'Crown'], ['cursor', 'Cursor'], ['hem', 'Hem']] },
     ]],
-  );
+  ];
 
   // ---------- markup ----------
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -102,15 +93,20 @@
             <h2 class="tune__title">Play the strings</h2>
             <button class="tune__sound" type="button" data-sound-toggle aria-pressed="false">${I.speaker}<span>Sound off</span></button>
           </div>
-          ${MIDS.length > 1 ? '<section class="tune__sec tune__look"><h3 id="tune-look">Drawn as</h3><div class="tiles tiles--sm" role="radiogroup" aria-labelledby="tune-look"></div></section>' : ''}
-          <div class="tune__groups"></div>
+          <div class="tune__tabs" role="tablist" aria-label="Settings">
+            <button class="tune__tab" type="button" role="tab" data-view="basic" aria-controls="tune-groups">Basic</button>
+            <button class="tune__tab" type="button" role="tab" data-view="all" aria-controls="tune-groups">All settings</button>
+          </div>
+          <div class="tune__groups" id="tune-groups" role="tabpanel">
+            ${MIDS.length > 1 ? '<section class="tune__sec tune__look"><h3 id="tune-look">Drawn as</h3><div class="tiles tiles--sm" role="radiogroup" aria-labelledby="tune-look"></div></section>' : ''}
+          </div>
           <div class="tune__actions">
             <button class="tune__btn tune__btn--primary" type="button" data-a="strum">${I.strum}<span>Strum</span></button>
             <button class="tune__btn" type="button" data-a="reset">Reset</button>
-            ${TUNE ? '<button class="tune__btn" type="button" data-a="copy">Copy settings</button>' : ''}
+            <button class="tune__btn" type="button" data-a="copy" data-all aria-label="Copy settings">Copy<span class="tune__more"> settings</span></button>
             <span class="tune__status" aria-live="polite"></span>
           </div>
-          ${TUNE ? '<textarea class="tune__json" readonly hidden></textarea>' : ''}
+          <textarea class="tune__json" readonly hidden></textarea>
         </div>
       </div>
     </div>
@@ -209,23 +205,66 @@
     const sec = el('section', 'tune__sec', `<h3>${title}</h3>`);
     if (when) sec.dataset.when = when;
     controls.forEach((c) => {
-      const r = c.tiles ? tiles(c) : c.bool ? bool(c) : slider(c);
-      if (c.mode) r.row.dataset.mode = c.mode;
-      r.k = c.k;
+      let r = c.tiles ? tiles(c) : c.bool ? bool(c) : slider(c);
+      if (c.tiles && c.label) {   // a set of tiles with its own small label, inside a larger group
+        const box = el('div', 'tune__set', `<div class="tr__top"><span>${c.label}</span></div>`);
+        box.appendChild(r.row);
+        r = { row: box, sync: r.sync };
+      }
+      Object.assign(r, { k: c.k, c });
       rows.push(r);
       sec.appendChild(r.row);
     });
     groups.appendChild(sec);
   });
 
+  // ---------- Basic / All settings ----------
+  const tabBtns = [...root.querySelectorAll('.tune__tab')];
+  let view = 'basic';
+  let easeEnd = 0;
+  function showView(v, ease) {
+    const from = groups.offsetHeight;
+    view = v;
+    tabBtns.forEach((t) => { const on = t.dataset.view === v; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    root.querySelectorAll('[data-all]').forEach((e) => { e.hidden = v !== 'all'; });
+    if (v !== 'all') root.querySelector('.tune__json').hidden = true;
+    syncAll();
+    // ease to the new height; the panel grows upward, as it is pinned at the bottom
+    if (!ease || !root.classList.contains('is-open')) return;
+    groups.style.height = '';
+    const to = groups.offsetHeight;
+    if (Math.abs(to - from) < 2) return;
+    clearTimeout(easeEnd);
+    groups.style.overflow = 'hidden';
+    groups.style.height = from + 'px';
+    void groups.offsetHeight;
+    groups.style.height = to + 'px';
+    easeEnd = setTimeout(eased, 900);
+  }
+  function eased() { clearTimeout(easeEnd); groups.style.height = ''; groups.style.overflow = ''; }
+  groups.addEventListener('transitionend', (e) => { if (e.target === groups && e.propertyName === 'height') eased(); });
+  tabBtns.forEach((t) => t.addEventListener('click', () => showView(t.dataset.view, true)));
+  root.querySelector('.tune__tabs').addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    const i = (tabBtns.findIndex((t) => t.dataset.view === view) + d + tabBtns.length) % tabBtns.length;
+    tabBtns[i].click(); tabBtns[i].focus();
+  });
+
   function syncAll() {
-    rows.forEach((r) => r.sync());
-    rows.forEach((r) => { if (r.row.dataset.mode) r.row.hidden = r.row.dataset.mode !== P.mode; });
-    // letter tilt is for the text; the drawn motifs (motifs.html) have no letters to tilt
-    rows.forEach((r) => { if (r.k === 'tilt') r.row.hidden = api.textual === false; });
     // a touch screen has no cursor: there, scrolling plays the lines, and the cursor's settings are put away
     const scroll = api.scrolling, cursor = window.matchMedia('(hover: hover)').matches;
-    groups.querySelectorAll('[data-when]').forEach((sec) => { sec.hidden = sec.dataset.when === 'scroll' ? !scroll : !cursor; });
+    rows.forEach((r) => {
+      r.sync();
+      const c = r.c;
+      r.row.hidden = (view === 'basic' && !c.basic)
+        || (c.mode && c.mode !== P.mode)
+        || (c.when === 'scroll' && !scroll)
+        || (c.k === 'tilt' && api.textual === false);   // letter tilt is for the text; the drawn motifs have no letters
+    });
+    groups.querySelectorAll('.tune__sec:not(.tune__look)').forEach((sec) => {
+      sec.hidden = (sec.dataset.when === 'cursor' && !cursor) || ![...sec.children].some((e) => e.tagName !== 'H3' && !e.hidden);
+    });
   }
   function save() {
     if (!TUNE) return;   // a visitor's changes last until the page reloads
@@ -242,7 +281,7 @@
     save();
     if (!quiet) syncAll();
   }
-  syncAll();
+  showView('basic');
   // ---------- drawn as: the text, silk or shimmer ----------
   const look = root.querySelector('.tune__look .tiles');
   let lookBtns = [];
