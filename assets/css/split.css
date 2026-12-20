@@ -154,6 +154,8 @@ html.still .snd { transition-delay: 0s; }
   flex: none; width: var(--w1); max-height: calc(100svh - var(--fb) - 44px - 72px); overflow: auto; overscroll-behavior: contain;
   padding: 20px 18px 6px; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .5s var(--ease);
 }
+/* a short window: the open panel may rise over the nav, so more of it shows; the rest scrolls inside it */
+@media (max-height: 480px) { .tune__body { max-height: calc(100svh - var(--fb) - 44px - 16px); } }
 .tune.is-open .tune__body { opacity: 1; transform: none; transition: opacity .45s .15s, transform .6s .1s var(--ease); }
 
 /* the bar: icon at the right edge, the label revealed to its left */
@@ -193,20 +195,8 @@ html.still .snd { transition-delay: 0s; }
 .tune__sound[aria-pressed="true"] .snd__x { opacity: 0; }
 .tune__sound[hidden] { display: none; }
 
-.tune__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 18px 0 2px; padding: 3px; border-radius: 999px; background: rgba(23, 20, 18, .06); }
-.tune__tab {
-  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 34px; margin: 0; padding: 0 6px;
-  border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
-  font: 500 10.5px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; transition: background-color .25s, color .25s, box-shadow .25s;
-}
-.tune__tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-.tune__tab:hover { color: var(--ink); }
-.tune__tab[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(23, 20, 18, .12); }
-/* switching tabs: the panel eases to the new tab's height (split-tune.js) */
-.tune__panes { transition: height .45s var(--ease); }
-.tune__pane[hidden] { display: none; }
-
 .tune__sec { margin-top: 18px; }
+.tune__head + .tune__sec { margin-top: 14px; }
 .tune__sec h3 { margin: 0 0 10px; font: 500 10px/1 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .tune__sec [hidden] { display: none; }
 
