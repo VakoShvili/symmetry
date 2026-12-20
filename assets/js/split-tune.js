@@ -93,13 +93,12 @@
             <h2 class="tune__title">Play the strings</h2>
             <button class="tune__sound" type="button" data-sound-toggle aria-pressed="false">${I.speaker}<span>Sound off</span></button>
           </div>
+          ${MIDS.length > 1 ? '<section class="tune__sec tune__look"><h3 id="tune-look">Drawn as</h3><div class="tiles tiles--sm" role="radiogroup" aria-labelledby="tune-look"></div></section>' : ''}
           <div class="tune__tabs" role="tablist" aria-label="Settings">
             <button class="tune__tab" type="button" role="tab" data-view="basic" aria-controls="tune-groups">Basic</button>
             <button class="tune__tab" type="button" role="tab" data-view="all" aria-controls="tune-groups">All settings</button>
           </div>
-          <div class="tune__groups" id="tune-groups" role="tabpanel">
-            ${MIDS.length > 1 ? '<section class="tune__sec tune__look"><h3 id="tune-look">Drawn as</h3><div class="tiles tiles--sm" role="radiogroup" aria-labelledby="tune-look"></div></section>' : ''}
-          </div>
+          <div class="tune__groups" id="tune-groups" role="tabpanel"></div>
           <div class="tune__actions">
             <button class="tune__btn tune__btn--primary" type="button" data-a="strum">${I.strum}<span>Strum</span></button>
             <button class="tune__btn" type="button" data-a="reset">Reset</button>

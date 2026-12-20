@@ -195,7 +195,7 @@ html.still .snd { transition-delay: 0s; }
 .tune__sound[aria-pressed="true"] .snd__x { opacity: 0; }
 .tune__sound[hidden] { display: none; }
 
-.tune__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 16px 0 2px; padding: 3px; border-radius: 999px; background: rgba(23, 20, 18, .06); }
+.tune__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin: 20px 0 2px; padding: 3px; border-radius: 999px; background: rgba(23, 20, 18, .06); }
 .tune__tab {
   display: flex; align-items: center; justify-content: center; min-width: 0; height: 34px; margin: 0; padding: 0 6px;
   border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
