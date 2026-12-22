@@ -22,3 +22,15 @@
   }
 }
 @keyframes ln-in { from { opacity: 0; transform: translateY(.35em); } }
+
+/* ---------- the turntable (split-turn.js): a new motif arrives as a turn of the platform she stands on ---------- */
+/* while it plays, the page's own figure and strings hide under its canvas, which shows a picture of them */
+.split__turn { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity .12s linear; }
+.split__turn[hidden] { display: none; }
+.split__turn.is-leaving { opacity: 0; }
+.split[data-turning] .split__photo, .split[data-turning] .split__text, .split[data-turning] .snd { visibility: hidden; }
+.split[data-turning] .snd { opacity: 0; transition: none; }
+.split[data-turned] .snd { transition-delay: .15s, 0s, 0s; }
+/* her first turn replaces the page's own fade-in: under it, the photograph and the lines are already in place */
+.split[data-turning] .split__photo,
+html:not(.still) .split.is-ready[data-turning] .split__text .ln { transition: none; }
