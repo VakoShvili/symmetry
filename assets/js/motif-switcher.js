@@ -5,7 +5,7 @@
    this browser, and in the address (?motif=silk) when it is changed, so a link can open on one. An inline
    script in index.html applies it before the first layout.
 
-   The new motif arrives through split-change.js (its own way, a revolve or a strum); without it, it fades in. */
+   The new motif arrives through split-change.js (its own way, or a revolve); without it, it fades in. */
 (function () {
   'use strict';
   const root = document.querySelector('[data-split]');
@@ -18,14 +18,14 @@
 
   let entering = 0;
   /** switch on the page. how: 'fade' (the text comes back line by line, motifs.css; a canvas motif draws itself
-      in), 'write' (the text writes itself in from the cut) or 'none' (a change draws its way in itself) */
+      in) or 'none' (a change brings it in itself) */
   function apply(id, how = 'fade') {
     current = id;
     root.setAttribute('data-motif', id);
     clearTimeout(entering);
     if (how === 'none') root.removeAttribute('data-entering');
     else {
-      root.setAttribute('data-entering', how === 'write' ? 'write' : '');
+      root.setAttribute('data-entering', '');
       entering = setTimeout(() => root.removeAttribute('data-entering'), 2600);
     }
     try { localStorage.setItem(KEY, id); } catch (e) { /* ignore */ }

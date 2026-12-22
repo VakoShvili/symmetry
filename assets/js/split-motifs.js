@@ -19,11 +19,13 @@
    cursor leaves), advance(S, env, dt) every frame, busy(), tap(x, y) and strike(s, dir, speed, env);
    the strings then only sound.
 
-   Changing motif (split-change.js, 'materials'): a motif may also give
+   Changing motif (split-change.js, 'materials'): a sweep runs along every row from the cut to her outline,
+   crown first; the new motif is revealed behind it (env.reveal), and the old one leaves its own way as it
+   passes. A motif may give
      service             the treatment its button on the page is named after
-     leave(c, S, env, p) its own way out, drawn on the change's canvas at progress p (0–1); env.order(s) is the
-                         row's place on screen (0 at the top, 1 at the bottom), for a stagger
-   and its way in is its draw-in (env.reveal), told by env.arrival === 'materials' that a change brought it. */
+     leave(c, S, env)    its own way out, drawn on the change's canvas each frame. env.q(s) is how far the sweep
+                         has got along row s (0–1); env.since(s, u) the seconds since it passed a fraction u of it
+                         (negative before) */
 (function () {
   'use strict';
   const TAU = Math.PI * 2;
@@ -41,9 +43,6 @@
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
-  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-  /** where a row's change has got to, at progress p, staggered crown to hem by its place on screen */
-  const rowQ = (p, o, lag) => clamp((p - o * lag) / (1 - lag), 0, 1);
 
   /** points along a string, from its tie at the cut to xe: x, y pairs in a shared buffer; returns the count */
   const BUF = new Float32Array(8192);
@@ -170,31 +169,24 @@
       }
       c.stroke();
     },
-    /** its way out: each thread lets go of the cut and slips off past her outline, sagging as it goes, as silk
-        slides off a shoulder; crown first */
-    leave(c, S, env, p) {
-      const sp = this.sp, t = env.t, B = 8, paths = Array.from({ length: B }, () => new Path2D());
+    /** its way out: each thread shrinks along its own path, from the cut to her outline, as the sweep passes;
+        the new motif shows behind it */
+    leave(c, S, env) {
+      const sp = this.sp, t = env.t, d = new Path2D();
       for (const s of S) {
         if (!env.near(s, 40)) continue;
-        const q = rowQ(p, env.order(s), 0.45);
+        const q = env.q(s);
         if (q >= 1) continue;
-        const e = q * q, a = 1 - smooth(0.25, 1, q);
-        const b = Math.min(B - 1, Math.floor(a * B));
-        if (b < 0 || a <= 0.01) continue;
-        const shift = s.L * 0.85 * e, amp = 1 + 1.6 * e, n = clamp(Math.ceil(s.L / 4) + 1, 2, 2048), d = paths[b];
+        const xf = s.x0 + s.L * q, n = clamp(Math.ceil((s.x1 - xf) / 4) + 1, 2, 2048);
         for (let k = 0; k < n; k++) {
-          const xr = s.x0 + (s.L * k) / (n - 1), x = xr + shift;
-          // past her outline the loose end falls away
-          const past = Math.max(0, x - s.x1), y = s.base + drape(s, xr, t, sp) * amp + 0.012 * past * past + 10 * e;
+          const x = xf + ((s.x1 - xf) * k) / (n - 1), y = s.base + drape(s, x, t, sp);
           if (k) d.lineTo(x, y); else d.moveTo(x, y);
         }
       }
       c.lineWidth = 0.6;
       c.lineJoin = 'round';
-      c.save();
-      c.beginPath(); c.rect(this.sp.Xc != null ? this.sp.Xc : 0, -1e5, 1e6, 2e5); c.clip();   // nothing crosses the cut
-      paths.forEach((d, b) => { c.strokeStyle = `rgba(23,20,18,${(0.74 * (b + 1)) / B})`; c.stroke(d); });
-      c.restore();
+      c.strokeStyle = 'rgba(23,20,18,.74)';
+      c.stroke(d);
     },
   };
 
@@ -321,8 +313,6 @@
       const dots = ALPHA.map(() => new Path2D());
       c.save();
       c.beginPath(); c.rect(this.cut, -1e5, 1e6, 2e5); c.clip();   // the powder stays on her side of the cut
-      // brought in by a change ('materials'): the powder gathers, drifting in from a scatter, rather than drawing in
-      const gather = env.arrival === 'materials';
       for (const s of S) {
         if (!env.near(s, 60)) continue;
         const rv = env.reveal(s);
@@ -330,16 +320,8 @@
         const xe = s.x0 + s.L * rv, m = s.m;
         for (let k = 0; k < m.xs.length; k++) {
           const b = m.ks[k];
-          if (b === 255) continue;
-          let x = m.xs[k] + m.ox[k], y = s.base + m.ys[k] + m.oy[k], r = m.rs[k], d = dots[b];
-          if (gather && rv < 1) {
-            const q = clamp(rv * 1.35 - hash(k, s.i) * 0.35, 0, 1);
-            if (q <= 0) continue;
-            const e = 1 - easeOut(q), ang = -0.6 + (hash(s.i, k) - 0.5) * 2.6, dist = 30 + 150 * hash(k + 7, s.i);
-            x += Math.cos(ang) * dist * e; y += Math.sin(ang) * dist * e - 24 * e;
-            r *= 0.4 + 0.6 * q;
-            d = dots[Math.max(0, Math.min(b, Math.floor(q * ALPHA.length) - 1))];
-          } else if (m.xs[k] > xe) continue;
+          if (b === 255 || m.xs[k] > xe) continue;
+          const x = m.xs[k] + m.ox[k], y = s.base + m.ys[k] + m.oy[k], r = m.rs[k], d = dots[b];
           if (r < 0.75) d.rect(x - r, y - r, 2 * r, 2 * r); else { d.moveTo(x + r, y); d.arc(x, y, r, 0, TAU); }
         }
       }
@@ -371,39 +353,59 @@
       }
       c.restore();
     },
-    /** its way out: stardust. Every speck lifts away from her, outward and up on a little curl, shrinking
-        and fading; the glints flare as they go. Crown first, and each speck in its own moment */
-    leave(c, S, env, p) {
-      const NB = 10, dots = Array.from({ length: NB * ALPHA.length }, () => new Path2D()), stars = [];
+    /** its way out: a dandelion in the wind. As the sweep passes, each speck lets go and floats away, slowly,
+        up and to the right on one breeze, swaying as it rises and fading into the sky; the larger ones are
+        seeds, each a tiny tuft on a stem. The rest stay put until the sweep reaches them. */
+    leave(c, S, env) {
+      const NB = 8, dots = Array.from({ length: NB * ALPHA.length }, () => new Path2D());
+      const seeds = Array.from({ length: 4 }, () => new Path2D());
+      const W = -0.6;   // the breeze: up and to the right, about 34° above level
+      const scale = clamp((env.geo && env.geo.fs ? env.geo.fs : 10) / 10, 0.65, 1.1);   // seeds as small as the type on a phone
       for (const s of S) {
-        if (!env.near(s, 80)) continue;
-        const m = s.m, qr = rowQ(p, env.order(s), 0.4);
+        if (!env.near(s, 420)) continue;
+        const m = s.m;
         for (let k = 0; k < m.xs.length; k++) {
-          const q = clamp(qr * 1.5 - hash(k, s.i) * 0.5, 0, 1);
-          if (q >= 1) continue;
-          const e = easeOut(q), ang = -0.55 + (hash(s.i, k) - 0.5) * 2.2 + (hash(k, s.i + 3) - 0.5) * 1.6 * q;
-          const dist = (36 + 230 * hash(k + 7, s.i)) * e;
-          const x = m.xs[k] + m.ox[k] + Math.cos(ang) * dist, y = s.base + m.ys[k] + m.oy[k] + Math.sin(ang) * dist - 40 * e;
-          const fade = Math.pow(1 - q, 1.4);
-          if (m.ks[k] === 255) { stars.push(x, y, m.rs[k], fade, Math.sin(Math.PI * q)); continue; }
-          const r = m.rs[k] * (1 - 0.55 * q), b = m.ks[k] * NB + Math.min(NB - 1, Math.floor(fade * NB)), d = dots[b];
+          const hx = m.xs[k] + m.ox[k], hy = s.base + m.ys[k] + m.oy[k], b = m.ks[k];
+          const tau = env.since(s, (m.xs[k] - s.x0) / s.L);
+          if (tau <= 0) {
+            // still in place
+            if (b === 255) { const g = dots[ALPHA.length * NB - 1]; g.moveTo(hx + 0.7, hy); g.arc(hx, hy, 0.7, 0, TAU); continue; }   // a glint, at rest
+            const r = m.rs[k], d = dots[b * NB + NB - 1];
+            if (r < 0.75) d.rect(hx - r, hy - r, 2 * r, 2 * r); else { d.moveTo(hx + r, hy); d.arc(hx, hy, r, 0, TAU); }
+            continue;
+          }
+          const h1 = hash(k, s.i), h2 = hash(s.i, k), h3 = hash(k + 7, s.i), h4 = hash(k, s.i + 11);
+          const life = 2.4 + 1.5 * h1;
+          if (tau >= life) continue;
+          // it lets go gently, then the breeze takes it, a little faster as it rises
+          const lift = smooth(0, 0.7, tau), ang = W + (h2 - 0.5) * 0.36;
+          const dist = ((14 + 30 * h3) * tau + 0.5 * (6 + 16 * h4) * tau * tau) * lift;
+          const sway = (2.5 + 6 * h1) * Math.sin(TAU * (0.3 + 0.45 * h2) * tau + TAU * h3) * lift;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const x = hx + ca * dist - sa * sway, y = hy + sa * dist + ca * sway - 7 * tau * lift;
+          const fade = 1 - smooth(life * 0.4, life, tau), shrink = 1 - 0.35 * (tau / life);
+          if (b === 255 || h4 < 0.03) {
+            // a seed: a fan of fine rays above a short stem, tilting as it sways
+            const sz = (2.2 + 2.4 * h3) * shrink * scale, tilt = 0.4 * Math.sin(TAU * (0.3 + 0.45 * h2) * tau + TAU * h3 + 1.2) * lift;
+            const d = seeds[Math.min(3, Math.floor(fade * 4))], ct = Math.cos(tilt), st = Math.sin(tilt);
+            const R = (px, py) => [x + px * ct - py * st, y + px * st + py * ct];
+            let [ax, ay] = R(0, 0), [bx, by] = R(0, sz * 0.9);
+            d.moveTo(ax, ay); d.lineTo(bx, by);
+            for (let j = 0; j < 7; j++) {
+              const th = Math.PI * (1.08 + (0.84 * j) / 6);
+              [bx, by] = R(Math.cos(th) * sz, Math.sin(th) * sz);
+              d.moveTo(ax, ay); d.lineTo(bx, by);
+            }
+            continue;
+          }
+          const r = m.rs[k] * shrink, d = dots[b * NB + Math.min(NB - 1, Math.floor(fade * NB))];
           if (r < 0.75) d.rect(x - r, y - r, 2 * r, 2 * r); else { d.moveTo(x + r, y); d.arc(x, y, r, 0, TAU); }
         }
       }
-      dots.forEach((d, i) => {
-        const a = ALPHA[Math.floor(i / NB)] * (((i % NB) + 0.5) / NB);
-        c.fillStyle = `rgba(62,47,36,${a.toFixed(3)})`; c.fill(d);
-      });
+      dots.forEach((d, i) => { c.fillStyle = `rgba(62,47,36,${(ALPHA[Math.floor(i / NB)] * (((i % NB) + 1) / NB)).toFixed(3)})`; c.fill(d); });
       c.lineCap = 'round';
-      c.lineWidth = 0.6;
-      for (let i = 0; i < stars.length; i += 5) {
-        const x = stars[i], y = stars[i + 1], fade = stars[i + 3], a = Math.min(1, 0.3 + stars[i + 4]) * fade;
-        c.fillStyle = `rgba(166,128,74,${(0.9 * a).toFixed(3)})`;
-        c.beginPath(); c.arc(x, y, 0.6 + 0.5 * a, 0, TAU); c.fill();
-        const L = stars[i + 2] * (0.6 + 1.2 * stars[i + 4]);
-        c.strokeStyle = `rgba(176,136,76,${(0.9 * a).toFixed(3)})`;
-        c.beginPath(); c.moveTo(x - L, y); c.lineTo(x + L, y); c.moveTo(x, y - L); c.lineTo(x, y + L); c.stroke();
-      }
+      c.lineWidth = 0.5;
+      seeds.forEach((d, i) => { c.strokeStyle = `rgba(62,47,36,${(0.55 * (i + 1) / 4).toFixed(3)})`; c.stroke(d); });
     },
   };
 
