@@ -93,7 +93,7 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
 
 ## Motifs: what the strings are drawn as (in production since 2026-12-18)
 
-`index.html` offers three motifs, chosen under **Drawn as** at the top of the string settings panel (`split-tune.js`): **Text** (the article, the default; its id stays `article`), **Silk** and **Shimmer**. The client keeps all three in production (2026-12-18). `assets/js/motif-switcher.js` keeps the choice in `localStorage` (`symmetry.motif`) and in `?motif=` (dropped again for Text); an inline script in `split.html` applies it before the first layout. Styles are in `assets/css/motifs.css`. `motifs.html`, where they were explored with a tab bar at the bottom, now redirects to the homepage with its query, so old links still open their motif.
+`index.html` offers three motifs, chosen with the **service buttons** beside her (see below) or under **Drawn as** at the top of the string settings panel (`split-tune.js`): **Text** (the article, the default; its id stays `article`), **Silk** and **Shimmer**. The client keeps all three in production (2026-12-18). `assets/js/motif-switcher.js` keeps the choice in `localStorage` (`symmetry.motif`) and in `?motif=` (dropped again for Text); an inline script in `split.html` applies it before the first layout. Styles are in `assets/css/motifs.css`. `motifs.html`, where they were explored with a tab bar at the bottom, now redirects to the homepage with its query, so old links still open their motif.
 
 - Motifs, in this order: **Text**, **Silk** and **Shimmer**. DNA, Pearls and Glow were dropped at the client's request (2026-12-18), then Keywords and Harp the same day. The keywords layout (`setLinesKW()`, `data-highlights`) is still in `split.js`, unused; the notes below describe it in case it comes back. The canvas motifs are defined in `assets/js/split-motifs.js` (`window.SplitMotifs`); each gives a row pitch, draws on one canvas from the shared string state, and may run idle.
 - Physics, input (push, pluck, scroll playing), sound and the settings panel are shared with the text through `split-strings.js`. Its rows come from `__split.slotsFor(pitch, opts)`.
@@ -107,6 +107,33 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
 - **Silk**: the top of her head stays still so its round outline holds; the drape comes in at her brow (two fifths of the way from crown to the narrowest row at her neck) and runs on down (client's request 2026-12-18; it used to start below the neck and the head looked flat). Its ends taper over a fixed distance in px, so neighbouring threads fall together. `smooth: 0.3` on the motif asks `split-strings.js` for rounder bends: more smoothing, a soft ceiling instead of the hard `maxSwing` clamp (a hard clamp flattened bends into shelves), plucks drawn as an arc rather than a triangle, and short rows swing less. The text doesn't use any of this. The extra shape smoothing runs in passes of at most 0.2: one pass above 0.25 flips a point-to-point zigzag instead of flattening it, and on Silk that grew into rows of wiggles after a mouse pass.
 - **Shimmer**: particles, not strings. Every speck is on a spring to its home; the cursor is a soft oval field that pushes them out of its way, and they settle back (`hand`, `advance`). A tap blows them outward (`tap`); on touch screens a row the pick passes jumps (`strike`). The rows still sound as the hand crosses them. Densest at the cut, fading towards her outline, with a faint rim along it so her shape still reads. It starts with its own brush: **size 112** (down 10% from 125 on 2026-12-21) and **strength 10** (the slider's max), client's request 2026-12-19. Silk and Shimmer also start with their own instrument, scale, pitch and (Shimmer) note length; see Strings above. A motif sets such starting values in `settings` (split-motifs.js); `split-strings.js` keeps each motif's values of them apart, so a change on Shimmer doesn't carry over to Text or Silk, Reset goes back to the current motif's start, and `?tune`'s save and Copy settings keep the text's values (`__strings.startFor()`, `textValues`).
 - Tests: `__motifs.choose(id)` (the layout follows a frame or two later); `__strings.pause(true)` stops the clock so `tick(ms)` alone moves the strings and the shimmer particles (screenshots of motion); `SplitMotifs.list.shimmer.tap(x, y)` in stage px.
+
+## Service buttons and changing motif (2026-12-22)
+
+**Service buttons** (`[data-services]` in `index.html`, filled by `motif-switcher.js`, placed by `split.js`, styled in `motifs.css`): two buttons named after treatments, as Chimes' side buttons are named after the next countries (client's choice over a three-way slider). Each motif stands for a treatment (`service` in `split-motifs.js`):
+- Text → **Lines & volume**;
+- Silk → **Body contouring** (the threads trace her contours);
+- Shimmer → **Laser & light** (the client's own pairing).
+
+The left button shows the previous motif (its icon in a glass circle, its service below), the right one the next. They sit at the page's margins, level with her shoulders (`top + 0.2·H`), when there are 150px beside her; otherwise they form a centred row above her (phones, and 820×1180), smaller under 560px.
+
+**Changing motif** (`assets/js/split-change.js`): the photo never moves; only the motif changes. A photo turntable (her relief turned in WebGL) was tried and scrapped on 2026-12-22: the turning photo looked odd. Three ways to compare, under **When the motif changes** in the panel (`P.change` in `split-strings.js`, or `?change=`):
+- **Its own way** (`materials`, the default; the client's idea): the old motif leaves its own way, drawn on a 2D canvas over the hero from its own strings (`leave(c, S, env, p)` in `split-motifs.js`, the text's in `split-change.js`), and the new one arrives its own way on the page:
+  - Shimmer scatters like stardust (specks lift away outward and up, glints flare) and gathers back in (`env.arrival === 'materials'` in its draw);
+  - Silk's threads let go of the cut and slip off past her outline, sagging, and come back with the usual draw-in from the seam;
+  - Text's letters loosen and fall (sprites from a picture of the text), and the new lines write themselves in from the cut (`ln-write` in `motifs.css`, `data-entering="write"`).
+- **Revolve**: each row is a band round her from the cut to her outline; the old motif rolls round her side out of sight and the new one comes round from behind the cut (WebGL, pictures of both motifs).
+- **Strum**: crown to hem, each string swings and turns into the new motif at the top of its swing (WebGL), and the new instrument sounds as it goes (`__strings.ring`).
+
+While a change plays, `[data-changing]` on the hero says which (the strings can't be played, the sound switch hides); with `materials` the page's motif is hidden only until the new one is laid out (`data-arrived`). Picks during a change wait; only the last one plays. Falls back to the plain fade with reduced motion, without WebGL, with the hero off screen, and before the text's picture is ready; `?still` and `?edit` never animate a change.
+- **Knobs** (top of `split-change.js`): `MAT.OUT` 1100 ms (the new motif starts arriving at 280 ms, `split-strings.js`), `REV` (640 out, 820 in, from 55% of the way out), `STRUM` (760 ms crown to hem, each string 900 ms, 0.9 line heights, 3 Hz, at most 36 notes).
+- **Text picture**: an SVG of the measured glyph positions with Reckless embedded as a data URL, made at idle after each layout.
+- **Tests:**
+  - `__change.hold(ms)` and `resume()` stop a change at a moment;
+  - `__change.leaveAt(p)` draws the current motif's way out at progress p (`release()` clears it);
+  - `__strings.seekReveal(ms)` shows a canvas motif's draw-in at a moment; the text's `ln-write` animations can be paused with `document.getAnimations()`;
+  - `__change.disable()` forces the fallback.
+  - A hidden in-app browser runs about 1 frame a second, so judge timing only with the pane in view.
 
 ## Glass floaters (credits and string settings)
 

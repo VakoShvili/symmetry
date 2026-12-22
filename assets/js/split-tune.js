@@ -33,6 +33,9 @@
     pentatonic: svg('<g fill="currentColor" stroke="none"><circle cx="3.5" cy="15" r="1.3"/><circle cx="6.75" cy="12.5" r="1.3"/><circle cx="10" cy="10" r="1.3"/><circle cx="13.25" cy="7.5" r="1.3"/><circle cx="16.5" cy="5" r="1.3"/></g>', 20),
     free: svg('<path d="M2.5 10c1.9-4 3.1-4 5 0s3.1 4 5 0 3.1-4 5 0"/>', 20),
     strum: svg('<path d="M3 5.5h14M3 10c2.3-2.4 4.7 2.4 7 0s4.7-2.4 7 0M3 14.5h14"/>', 20),
+    // when the motif changes (split-change.js): each its own way (a line scattering into dust), revolve (a band round her)
+    materials: svg('<path d="M3 15.5h6.5"/><circle cx="12" cy="15" r=".8" fill="currentColor" stroke="none"/><circle cx="14.6" cy="12.6" r=".7" fill="currentColor" stroke="none"/><circle cx="16.2" cy="9.4" r=".6" fill="currentColor" stroke="none"/><circle cx="17.6" cy="6" r=".5" fill="currentColor" stroke="none"/><circle cx="13.2" cy="9" r=".5" fill="currentColor" stroke="none"/>', 20),
+    revolve: svg('<ellipse cx="10" cy="10" rx="7" ry="3"/><path d="M10 3v14" opacity=".5"/><path d="M14.2 12.3l2.2-.5-.4 2.2"/>', 20),
     speaker: svg('<path class="snd__body" d="M3.5 7.75h2.9L10 4.6v10.8l-3.6-3.15H3.5z"/><path class="snd__wave" d="M12.9 7.4a3.7 3.7 0 0 1 0 5.2"/><path class="snd__wave" d="M15.1 5.2a6.8 6.8 0 0 1 0 9.6"/><path class="snd__x" d="M13 8.2l3.6 3.6m0-3.6L13 11.8"/>', 20),
     close: svg('<path d="M1.5 1.5l7 7m0-7l-7 7"/>', 10),
   };
@@ -45,6 +48,10 @@
   // A group's third entry shows it only with a cursor ('cursor'); a control's `when` does the same for one control
   // ('scroll': only where scrolling plays the lines), and `mode` shows it only for Brush ('push') or Pluck ('pluck').
   const GROUPS = [
+    // how one motif gives way to another (split-change.js): three ways, for the client to compare
+    ['When the motif changes', [
+      { k: 'change', basic: true, small: true, tiles: [['materials', 'Its own way'], ['revolve', 'Revolve'], ['strum', 'Strum']] },
+    ]],
     ['How your cursor meets the strings', [
       { k: 'mode', basic: true, tiles: [['push', 'Brush', 'A soft field pushes the lines'], ['pluck', 'Pluck', 'Catch a line and let it slip']] },
       { k: 'field', label: 'Brush size', min: 20, max: 160, step: 1, ends: ['Small', 'Large'], mode: 'push' },

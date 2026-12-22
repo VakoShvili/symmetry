@@ -71,6 +71,8 @@
     scale: 'minor',    // 'pentatonic' | 'major' | 'minor' | 'free'
     root: 54,          // MIDI note of the longest line (54 = F#3)
     spread: 0.85,      // 1: pitch exactly follows string length, as on a real instrument; 0: one note
+    // changing motif (split-change.js)
+    change: 'materials', // 'materials': each motif leaves and arrives its own way | 'revolve' | 'strum'
   };
   // devices without hover (phones and tablets): scrolling plays the lines, and the sound starts quieter
   const hover = window.matchMedia('(hover: hover)');
@@ -90,7 +92,9 @@
   let enableAt = Infinity;  // after the lines have faded in
   let running = false, lastT = 0, lastNote = 0;
   const ptr = { x: 0, y: 0, px: 0, py: 0, t: 0, scroll: 0, valid: false };
-  const enabled = () => !reduce.matches && S.length > 0 && performance.now() >= enableAt;
+  // while one motif gives way to another (split-change.js) the strings can't be played
+  const changing = () => root.getAttribute('data-changing');
+  const enabled = () => !reduce.matches && S.length > 0 && performance.now() >= enableAt && !changing();
   const still = () => document.documentElement.classList.contains('still');
 
   // ---------- motifs: what the strings are drawn as ----------
@@ -147,10 +151,13 @@
     const now = performance.now();
     if (enableAt === Infinity) enableAt = now + (still() ? 0 : 2300);
     if (motif) {
-      // a canvas motif draws itself in, row by row from the crown: on load, and when it is chosen
-      if ((first || changed) && !still() && !reduce.matches) {
-        const total = 1100, dur = 750, delay = first ? 250 : 60;
-        rv = { t0: now + delay, stagger: total / S.length, dur, end: now + delay + total + dur };
+      // a canvas motif draws itself in, row by row from the crown: on load, and when it is chosen. A change
+      // (split-change.js) may draw the new motif itself ('revolve', 'strum'): then it arrives whole; with
+      // 'materials' it arrives its own way, a little after the old one has started to leave
+      const ch = changing();
+      if ((first || changed) && !still() && !reduce.matches && ch !== 'revolve' && ch !== 'strum') {
+        const total = 1100, dur = 750, delay = first ? 250 : ch ? 280 : 60;
+        rv = { t0: now + delay, stagger: total / S.length, dur, end: now + delay + total + dur, change: ch };
         enableAt = Math.max(enableAt, now + delay + total * 0.6);
       } else rv = null;
       render();
@@ -254,6 +261,8 @@
       const t = (performance.now() - rv.t0 - s.i * rv.stagger) / rv.dur;
       return t <= 0 ? 0 : t >= 1 ? 1 : ease(t);
     },
+    /** how the motif is arriving: 'materials' when a change brought it (its own way in), else null */
+    get arrival() { return rv ? rv.change || null : null; },
     /** is the row near the part of the canvas being drawn? */
     near: (s, m = 0) => s.base >= env.y0 - m && s.base <= env.y1 + m,
   };
@@ -856,6 +865,26 @@
     get motif() { return motifId; },
     get textual() { return !motif; },
     render: () => render(),
+    /** for changes (split-change.js): draw the canvas motif whole (no draw-in) between two stage heights,
+        into a 2D context already set to stage coordinates, at clock t (s; default: its own). false for the text */
+    paint(c, y0, y1, t) {
+      if (!motif || !S.length) return false;
+      const keep = { rv, t: env.t, y0: env.y0, y1: env.y1 };
+      rv = null; env.y0 = y0; env.y1 = y1;
+      if (t != null) env.t = t;
+      c.save();
+      try { motif.draw(c, S, env); } finally {
+        c.restore();
+        rv = keep.rv; env.t = keep.t; env.y0 = keep.y0; env.y1 = keep.y1;
+      }
+      return true;
+    },
+    /** what a change needs to let the motif leave its own way: the motif, its strings and its clock */
+    get scene() { return { id: motifId, motif, S, geo, t: env.t || performance.now() / 1000, P }; },
+    /** sound line i without moving it (a strum drawn by split-change.js), after delay s */
+    ring(i, intensity = 0.5, delay = 0) { const s = S[i]; if (s) sound(s, s.x0 + s.L * 0.5, intensity, delay); },
+    /** for tests: show a canvas motif's draw-in at ms from its start (screenshots of a motif arriving) */
+    seekReveal(ms) { if (rv) { const d = rv.end - rv.t0; rv.t0 = performance.now() - ms; rv.end = rv.t0 + d; render(); } },
     /** for tests: stop the clock (true) so tick() alone moves the strings, or start it again (false) */
     pause(on = true) { paused = !!on; if (!paused) kick(); },
     strum,
