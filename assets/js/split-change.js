@@ -33,14 +33,15 @@
   // ---------- the knobs ----------
   const STYLES = ['materials', 'revolve'];
   // materials, by the motif leaving: the sweep from the cut to her outline, ms; the gap the new motif keeps behind
-  // it, ms (or by the pair, GAP_PAIR), so the two never overlap and the old one's vanishing
+  // it, ms (or by the pair, PAIR), so the two never overlap and the old one's vanishing
   // edge shows; and how long anything of the old one lingers once the sweep has passed (Shimmer's dust)
   // (Shimmer's by its way out: breeze or pixie dust)
   const SWEEP = { article: 1600, silk: 1500, shimmer: { breeze: 1500, pixie: 1500 } };
   const GAP = { article: 260, silk: 0, shimmer: { breeze: 550, pixie: 520 } };
-  // between a pair: a small one between the text and the silk, either way (client: none at first, then a small
-  // one, as the shimmer keeps one)
-  const GAP_PAIR = { 'article>silk': 140, 'silk>article': 140 };
+  // between a pair: the text and the silk, either way, keep no gap in time but a space of 4px between their edges
+  // (client: none at first, then 140 ms, too much: "tiny, like 4px"). A gap in time widens as the sweep speeds up;
+  // a space stays the same
+  const PAIR = { 'article>silk': { gap: 0, px: 4 }, 'silk>article': { gap: 0, px: 4 } };
   const LINGER = { article: 0, silk: 0, shimmer: { breeze: 1400, pixie: 1800 } };
   const FEATHER = 0;       // px: the soft edge of the text's wipe; 0, a hard edge (client: the 22px fade distracted)
   const LAG = 0.45;        // how far down the screen the sweep has got before the last row starts: crown first
@@ -216,12 +217,14 @@
     for (let i = 0; i < n; i++) { const y = y0 + i * step, r = sp.rightAt(y, y); R[i] = r == null ? 0 : Math.max(0, r - sp.Xc); }
     return { Xc: sp.Xc, R: (y) => R[clamp(Math.round((y - y0) / step), 0, n - 1)] };
   }
-  /** where the sweep is at height y, el ms in (x, stage px) */
-  const edgeAt = (a, y, el) => a.F.Xc + a.F.R(y) * frontQ(a.V.order(y), el, a.sw);
+  /** where the sweep is at height y, el ms in (x, stage px). With a space between the two (a.px), the old motif's
+      edge runs that far past her outline and the new one's keeps that far behind it (inn), so it ends on her
+      outline */
+  const edgeAt = (a, y, el, inn) => a.F.Xc + (a.F.R(y) + a.px) * frontQ(a.V.order(y), el, a.sw) - (inn ? a.px : 0);
   /** ms since the sweep passed x at height y (negative before) */
   function sinceAt(a, x, y, el) {
     const R = a.F.R(y);
-    return R > 0 ? since(a.V.order(y), clamp((x - a.F.Xc) / R, 0, 1), el, a.sw) : el - a.sw;
+    return R > 0 ? since(a.V.order(y), clamp((x - a.F.Xc) / (R + a.px), 0, 1), el, a.sw) : el - a.sw;
   }
   /** the text, line by line, ready to draw from a picture of it */
   function textBlock(rect) {
@@ -250,9 +253,10 @@
       const top = l.base - B.asc;
       if (top + B.h < V.vy0 || top > V.vy1 || top < R.y0 || top + B.h > R.y0 + R.h) continue;
       // the edge: leaving, it starts a feather short of the cut and ends at her outline; arriving, it runs a
-      // feather past her outline, so at either end the line is whole or gone
+      // feather past her outline, so at either end the line is whole or gone. A space between the two (a.px):
+      // leaving runs that much further, arriving keeps that far behind
       const Rr = a.F.R(l.base), q = frontQ(V.order(l.base), el, a.sw);
-      const e = out ? a.F.Xc - FEATHER + (Rr + FEATHER) * q : a.F.Xc + (Rr + FEATHER) * q;
+      const e = out ? a.F.Xc - FEATHER + (Rr + FEATHER + a.px) * q : a.F.Xc + (Rr + FEATHER + a.px) * q - a.px;
       if (out ? e >= l.x1 + FEATHER : e <= l.x0) continue;
       tg.globalCompositeOperation = 'source-over';
       tg.drawImage(B.bmp, (l.x0 - R.x0) * k, (top - R.y0) * k, (l.x1 - l.x0) * k, B.h * k, l.x0, top, l.x1 - l.x0, B.h);
@@ -274,7 +278,7 @@
   }
   /** How clear of the new motif a point is (0–1): what is left of the old one (Shimmer's dust) fades out as the
       new one comes near it, so the two never overlap */
-  const roomFor = (a, elIn) => (x, y) => (a.F.R(y) > 0 ? smooth(edgeAt(a, y, elIn) + 2, edgeAt(a, y, elIn) + 28, x) : 1);
+  const roomFor = (a, elIn) => (x, y) => (a.F.R(y) > 0 ? smooth(edgeAt(a, y, elIn, true) + 2, edgeAt(a, y, elIn, true) + 28, x) : 1);
   /** a frame of the sweep; returns how far in it is, ms */
   function drawMaterials(a, now) {
     const el = (a.held != null ? a.held : now) - a.t0;
@@ -461,20 +465,20 @@
     if (glow) { glow = null; hide(c2d, false); }          // the last change's seeds give way to this one
     if (st === 'materials') {
       const from = sc.id in SWEEP ? sc.id : 'article', way = shimmerWay(), sw = knob(SWEEP, from, way);
-      const pair = `${from}>${toText ? 'article' : id}`, gap = pair in GAP_PAIR ? GAP_PAIR[pair] : knob(GAP, from, way);
+      const pr = PAIR[`${from}>${toText ? 'article' : id}`], gap = pr ? pr.gap : knob(GAP, from, way), px = pr ? pr.px : 0;
       let old;
       if (wasText) { const B = textBlock(rect); if (!B) return false; old = { text: true, B }; }
       else { if (!sc.motif.leave) return false; old = { motif: sc.motif, S: sc.S, t: sc.t, geo: sc.geo, P: sc.P }; }
       const inB = toText ? textBlock(rect) : null;
       if (toText && !inB) return false;
       if (!c2d) { c2d = overlay('2d'); g2d = c2d.getContext('2d'); }
-      const a = anim = { style: st, way, dir, t0: now, id, old, sw, gap, inB, held: null, V: null, F: null, key: meshKey(sp),
+      const a = anim = { style: st, way, dir, t0: now, id, old, sw, gap, px, inB, held: null, V: null, F: null, key: meshKey(sp),
         outEnd: sw + knob(LINGER, from, way), revealEnd: sw + gap };
       setChanging('materials');
       show(c2d);
       drawMaterials(a, now);
       // a canvas motif arriving is revealed behind the sweep, on the page
-      if (!toText) api.revealWith((s) => (a.F ? clamp((edgeAt(a, s.base, (a.held != null ? a.held : performance.now()) - a.t0 - a.gap) - s.x0) / s.L, 0, 1) : 0));
+      if (!toText) api.revealWith((s) => (a.F ? clamp((edgeAt(a, s.base, (a.held != null ? a.held : performance.now()) - a.t0 - a.gap, true) - s.x0) / s.L, 0, 1) : 0));
       const onMotif = () => { root.removeEventListener('strings:motif', onMotif); root.setAttribute('data-arrived', ''); };
       root.addEventListener('strings:motif', onMotif);
       apply(id, 'none');
@@ -569,7 +573,7 @@
     clearTimeout(idleT);
     idleT = setTimeout(() => {
       const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
-      idle(() => { if (!anim && !reduce.matches && !isStill() && window.__split) prepareText(window.__split); });
+      idle(() => { if (!anim && !reduce.matches && !isStill() && window.__split) prepareText(window.__split); }, { timeout: 1500 });
     }, 250);
   });
 
