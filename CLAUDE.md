@@ -117,36 +117,42 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
 
 The left button shows the previous motif (its icon in a glass circle, its service below), the right one the next. They sit at the page's margins, level with her shoulders (`top + 0.2·H`), when there are 150px beside her; otherwise they form a centred row above her (phones, and 820×1180), smaller under 560px.
 
-**Changing motif** (`assets/js/split-change.js`): the photo never moves; only the motif changes. A photo turntable (her relief turned in WebGL) was tried and scrapped on 2026-12-22: the turning photo looked odd. Strum (each string turning at the top of its swing) was tried the same day and dropped. Two ways to compare, under **When the motif changes** in the panel (`P.change` in `split-strings.js`, or `?change=`):
-- **Its own way** (`materials`, the default): a sweep runs along every row from the cut to her outline, crown first. The new motif is revealed behind it, and the old one leaves its own way as the sweep passes:
-  - **Silk**: each thread shrinks along its own path towards her outline (client's request).
-  - **Shimmer**: a dandelion in the wind (client's reference image). The specks let go slowly and float up and to the right on one breeze, swaying, never scattering at random; the larger ones are seeds (a fan of rays on a stem). The sweep is slower (2.6 s), and the seeds float for up to 3.9 s, over the new motif, after the page is handed back.
-  - **Text**: GSAP SplitText-style, two to compare (`P.textChange`, "The text" in the panel, shown with Its own way):
-    - **Fold**: letters fold flat onto their baseline one by one, and unfold to arrive;
-    - **Drift**: letters lift, blur and fade, and settle in out of a blur.
-    The falling letters and the writing-in were dropped on 2026-12-22.
-  - How it is drawn:
-    - The way out is drawn on a 2D canvas over the hero, from the old motif's own strings (`leave(c, S, env)` in `split-motifs.js`, with `env.q(s)` and `env.since(s, u)` from the sweep) or from the text's glyphs (sprites from a picture of the text).
-    - A canvas motif arriving is revealed on the page (`__strings.revealWith(fn)`).
-    - Text arriving is drawn on the canvas until it has settled; then the page's lines show.
+**Each treatment's words** (client's request 2026-12-22): the headline and the intro change with the motif. They live in `index.html` as `<template data-copy="article|silk|shimmer">`, each with `[data-title]` and `[data-intro]`; the page's own markup holds the text's.
+- Lines & volume: "Wear your years / beautifully." (kept) · "Injectables dosed with restraint, to soften lines rather than freeze them, planned by doctors who listen first."
+- Body contouring: "At home in / your own shape." · "Non-surgical sculpting and skin tightening, with results that settle in slowly, like a dress made for you."
+- Laser & light: "Let the light / be kind to you." · "Pigment, redness and texture, treated with light chosen for your skin and the season, best begun in winter."
+
+The headline's first line stays in its `<span>` (nowrap), as before. `motif-switcher.js` (`words()`) swaps them GSAP SplitText-style:
+- the headline folds flat word by word and unfolds in its new words;
+- the intro's words drift out and back in (`[data-words]` in `motifs.css`).
+
+While they animate each word is an inline-block span; afterwards they are plain text again, so Reckless keeps its kerning. When the headline and intro are stacked above her, `split.js` (`lockCopyHeights`) gives them the height of their longest version, so the figure doesn't move when they change. Reduced motion and `?still` swap them at once.
+
+**Changing motif** (`assets/js/split-change.js`): the photo never moves; only the motif changes. Tried and dropped on 2026-12-22: a photo turntable (the turning photo looked odd), Strum, falling letters, writing-in, Drift for the text, and seed shapes and swaying for Shimmer (client: "no dandelion shapes or leaning"). Two ways to compare, under **When the motif changes** in the panel (`P.change` in `split-strings.js`, or `?change=`):
+- **Its own way** (`materials`, the default): a sweep runs along every row from the cut to her outline, crown first. The old motif leaves its own way as the sweep passes, and **the new one follows a gap behind, so the two never overlap** (client: "the lines to shimmer transition is excellent… that's what I want with others too"). The new motif is revealed on the page if it is a canvas motif (`__strings.revealWith(fn)`); new text is drawn on the change's canvas until it has settled.
+  - **Silk**: each thread shrinks along its own path towards her outline. No gap: the next motif appears right behind it.
+  - **Shimmer**, two ways out (`P.shimmerChange`, "Shimmer leaves as" in the panel, shown with Its own way):
+    - **Breeze** (`dandelion`, the default): the specks let go slowly (2.6 s sweep) and drift straight up and to the right on one breeze as plain dust, fading. A 900 ms gap lets you see the vanishing edge before the next motif comes in.
+    - **Pixie dust** (`pixie`): blown off a palm, a puff that streams away to the right, fast then slowing, swirling and spreading, with gold glitter and four-pointed glints flickering. 1.6 s sweep, 520 ms gap.
+    - Anything still in the air fades as the new motif comes near it (`roomFor`), so it never sits on the new one; past her outline it floats on after the page is handed back.
+  - **Text** (**Fold**, client's choice): letters fold flat onto their baseline one by one, as SplitText folds characters, and unfold to arrive. The next motif follows 500 ms behind.
+  - The way out is drawn on a 2D canvas over the hero, from the old motif's own strings (`leave(c, S, env)` in `split-motifs.js`; `env.q(s)`, `env.since(s, u)`, `env.room(x, y)`, `env.style`) or from the text's glyphs (sprites from a picture of the text).
 - **Revolve**: each row is a band round her from the cut to her outline. The old motif rolls round her side out of sight, and the new one comes round from behind the cut (WebGL, pictures of both motifs).
 
-While a change plays, `[data-changing]` on the hero says which: the strings can't be played and the sound switch hides. With `materials`, the page's motif is hidden only until the new one is laid out (`data-arrived`), and new text stays hidden until it has settled.
-
-Picks during a change wait, and only the last one plays. A pick while Shimmer's seeds are still floating starts at once and clears them.
-
-Falls back to the plain fade with reduced motion, without WebGL, with the hero off screen, or before the text's picture is ready. `?still` and `?edit` never animate a change.
-- **Knobs** (top of `split-change.js`):
-  - `SWEEP` per motif leaving: Text 1700 ms, Silk 1500, Shimmer 2600;
+While a change plays, `[data-changing]` on the hero says which: the strings can't be played and the sound switch hides. Picks during a change wait, and only the last one plays; a pick while Shimmer's dust is still floating starts at once and clears it. Falls back to the plain fade with reduced motion, without WebGL, with the hero off screen, or before the text's picture is ready. `?still` and `?edit` never animate a change.
+- **Knobs** (top of `split-change.js`), by the motif leaving (and Shimmer's way):
+  - `SWEEP` (Text 1700 ms, Silk 1500, Shimmer 2600 / 1600);
+  - `GAP` (Text 500, Silk 0, Shimmer 900 / 520);
+  - `LINGER` (how long its remains stay in the air);
+  - `TEXT` (420 ms out, 480 in a letter);
   - `LAG` 0.45 (crown first);
-  - `TEXT` (fold 420 out / 480 in, drift 760 / 680 ms a letter);
-  - `SEED_LIFE` 3.9 s;
-  - `REV` (640 ms out, 820 in, starting at 55% of the way out).
-  - The breeze, the sway and the seeds are in Shimmer's `leave()`.
+  - `REV` for Revolve.
+  - The breeze, the puff and the glitter are in Shimmer's `leave()`.
 - **Text picture**: an SVG of the measured glyph positions with Reckless embedded as a data URL, made at idle after each layout.
 - **Tests:**
-  - `__change.hold(ms)` and `resume()` stop a change (or the floating seeds) at a moment; play a change with `__motifs.choose(id, dir)` and hold it at once;
-  - `__change.disable()` forces the fallback; `floating` says whether seeds are still in the air.
+  - `__change.hold(ms)` and `resume()` stop a change (or the floating dust) at a moment; play a change with `__motifs.choose(id, dir)` and hold it at once;
+  - the words' CSS animations can be paused with `document.getAnimations()`;
+  - `__change.disable()` forces the fallback; `floating` says whether dust is still in the air.
   - A hidden in-app browser runs about 1 frame a second, so judge timing only with the pane in view.
 
 ## Glass floaters (credits and string settings)

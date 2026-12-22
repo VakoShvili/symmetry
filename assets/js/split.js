@@ -745,6 +745,9 @@
     place(head, sideBySide, `left:${margin}px;width:${roomL.toFixed(0)}px;top:${(top + 0.035 * H).toFixed(0)}px`);
     place(cta, sideBySide, `left:${ctaL.toFixed(0)}px;width:${Math.min(roomR, 380).toFixed(0)}px;top:${(top + 0.3 * H).toFixed(0)}px`);
 
+    // stacked above her, the headline and the intro keep the height of their longest version (motif-switcher.js
+    // swaps them with the motif), so she doesn't move when they change
+    lockCopyHeights(!sideBySide);
     // stacked (headline above her): the stage need not clear the navigation, so close the gap
     stage.style.marginTop = sideBySide ? '' : (Math.min(0, 28 - top)) + 'px';
     stage.style.height = Math.ceil(top + H + Math.max(24, lh * 2)) + 'px';
@@ -810,6 +813,22 @@
       },
     };
     root.dispatchEvent(new CustomEvent('split:layout'));
+  }
+
+  // the headline and the intro of each treatment (index.html, <template data-copy>)
+  const COPIES = Array.from(document.querySelectorAll('template[data-copy]')).map((t) => ({
+    title: (t.content.querySelector('[data-title]') || {}).innerHTML, intro: (t.content.querySelector('[data-intro]') || {}).innerHTML,
+  })).filter((c) => c.title && c.intro);
+  function lockCopyHeights(on) {
+    const t = head && head.querySelector('.split__title'), p = cta && cta.querySelector('.split__intro');
+    if (!t || !p) return;
+    t.style.minHeight = p.style.minHeight = '';
+    if (!on || COPIES.length < 2) return;
+    const keep = [t.innerHTML, p.innerHTML];
+    let ht = 0, hp = 0;
+    COPIES.forEach((c) => { t.innerHTML = c.title; p.innerHTML = c.intro; ht = Math.max(ht, t.offsetHeight); hp = Math.max(hp, p.offsetHeight); });
+    t.innerHTML = keep[0]; p.innerHTML = keep[1];
+    t.style.minHeight = ht + 'px'; p.style.minHeight = hp + 'px';
   }
 
   let raf = 0, lastW = -1, lastH = -1;

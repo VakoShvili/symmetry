@@ -70,3 +70,17 @@ html.still .svc { transition: none; }
 .split[data-changed] .snd { transition-delay: .15s, 0s, 0s; }
 /* materials: the new text comes in on the change's canvas; the page's lines show once it has settled */
 .split[data-changing="materials"][data-motif-kind="text"] .split__text > .ln { visibility: hidden; }
+
+/* ---------- the words follow the treatment (motif-switcher.js): the headline folds word by word, the intro drifts ---------- */
+.split__title .w, .split__intro .w { display: inline-block; }
+.split__title .w { transform-origin: 50% 80%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-words="out"] .split__title .w { animation: w-fold-out .28s cubic-bezier(.55, 0, .8, .3) both; animation-delay: calc(var(--i) * 45ms); }
+  [data-words="in"] .split__title .w { animation: w-fold-in .56s var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
+  [data-words="out"] .split__intro .w { animation: w-out .24s ease-in both; animation-delay: calc(var(--i) * 10ms); }
+  [data-words="in"] .split__intro .w { animation: w-in .52s var(--ease) both; animation-delay: calc(120ms + var(--i) * 16ms); }
+}
+@keyframes w-fold-out { to { transform: scaleY(0); opacity: 0; } }
+@keyframes w-fold-in { from { transform: scaleY(0); opacity: 0; } }
+@keyframes w-out { to { transform: translateY(-.25em); opacity: 0; } }
+@keyframes w-in { from { transform: translateY(.35em); opacity: 0; } }

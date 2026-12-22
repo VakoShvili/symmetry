@@ -353,59 +353,73 @@
       }
       c.restore();
     },
-    /** its way out: a dandelion in the wind. As the sweep passes, each speck lets go and floats away, slowly,
-        up and to the right on one breeze, swaying as it rises and fading into the sky; the larger ones are
-        seeds, each a tiny tuft on a stem. The rest stay put until the sweep reaches them. */
+    /** Its way out, as the sweep passes each speck (env.style, P.shimmerChange):
+        dandelion  (the panel's "Breeze") each speck lets go and drifts away, slowly, up and to the right on one
+                   breeze, fading into the sky: dust, not seeds, and no swaying (client's request);
+        pixie      dust blown off a palm: a puff that streams away to the right, fast at first, then slowing,
+                   swirling and spreading, while the glitter in it flickers and catches the light.
+        The rest stay put until the sweep reaches them. Anything still in the air fades as the new motif comes
+        near it (env.room), so the two never overlap. */
     leave(c, S, env) {
       const NB = 8, dots = Array.from({ length: NB * ALPHA.length }, () => new Path2D());
-      const seeds = Array.from({ length: 4 }, () => new Path2D());
-      const W = -0.6;   // the breeze: up and to the right, about 34° above level
-      const scale = clamp((env.geo && env.geo.fs ? env.geo.fs : 10) / 10, 0.65, 1.1);   // seeds as small as the type on a phone
+      const gold = Array.from({ length: 4 }, () => new Path2D()), stars = [];
+      const pixie = env.style === 'pixie', room = env.room || (() => 1);
+      const W = pixie ? -0.22 : -0.6;   // the breeze (a breath, for pixie dust): up and to the right
+      const dot = (d, x, y, r) => { if (r < 0.75) d.rect(x - r, y - r, 2 * r, 2 * r); else { d.moveTo(x + r, y); d.arc(x, y, r, 0, TAU); } };
       for (const s of S) {
-        if (!env.near(s, 420)) continue;
+        if (!env.near(s, pixie ? 260 : 420)) continue;
         const m = s.m;
         for (let k = 0; k < m.xs.length; k++) {
           const hx = m.xs[k] + m.ox[k], hy = s.base + m.ys[k] + m.oy[k], b = m.ks[k];
           const tau = env.since(s, (m.xs[k] - s.x0) / s.L);
           if (tau <= 0) {
             // still in place
-            if (b === 255) { const g = dots[ALPHA.length * NB - 1]; g.moveTo(hx + 0.7, hy); g.arc(hx, hy, 0.7, 0, TAU); continue; }   // a glint, at rest
-            const r = m.rs[k], d = dots[b * NB + NB - 1];
-            if (r < 0.75) d.rect(hx - r, hy - r, 2 * r, 2 * r); else { d.moveTo(hx + r, hy); d.arc(hx, hy, r, 0, TAU); }
+            if (b === 255) dot(dots[ALPHA.length * NB - 1], hx, hy, 0.7); else dot(dots[b * NB + NB - 1], hx, hy, m.rs[k]);
             continue;
           }
           const h1 = hash(k, s.i), h2 = hash(s.i, k), h3 = hash(k + 7, s.i), h4 = hash(k, s.i + 11);
-          const life = 2.4 + 1.5 * h1;
+          const life = pixie ? 0.8 + 1.0 * h1 : 1.1 + 1.0 * h1;
           if (tau >= life) continue;
-          // it lets go gently, then the breeze takes it, a little faster as it rises
-          const lift = smooth(0, 0.7, tau), ang = W + (h2 - 0.5) * 0.36;
-          const dist = ((14 + 30 * h3) * tau + 0.5 * (6 + 16 * h4) * tau * tau) * lift;
-          const sway = (2.5 + 6 * h1) * Math.sin(TAU * (0.3 + 0.45 * h2) * tau + TAU * h3) * lift;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          const x = hx + ca * dist - sa * sway, y = hy + sa * dist + ca * sway - 7 * tau * lift;
-          const fade = 1 - smooth(life * 0.4, life, tau), shrink = 1 - 0.35 * (tau / life);
-          if (b === 255 || h4 < 0.03) {
-            // a seed: a fan of fine rays above a short stem, tilting as it sways
-            const sz = (2.2 + 2.4 * h3) * shrink * scale, tilt = 0.4 * Math.sin(TAU * (0.3 + 0.45 * h2) * tau + TAU * h3 + 1.2) * lift;
-            const d = seeds[Math.min(3, Math.floor(fade * 4))], ct = Math.cos(tilt), st = Math.sin(tilt);
-            const R = (px, py) => [x + px * ct - py * st, y + px * st + py * ct];
-            let [ax, ay] = R(0, 0), [bx, by] = R(0, sz * 0.9);
-            d.moveTo(ax, ay); d.lineTo(bx, by);
-            for (let j = 0; j < 7; j++) {
-              const th = Math.PI * (1.08 + (0.84 * j) / 6);
-              [bx, by] = R(Math.cos(th) * sz, Math.sin(th) * sz);
-              d.moveTo(ax, ay); d.lineTo(bx, by);
-            }
-            continue;
+          let x, y, ang;
+          if (pixie) {
+            // blown: fast, then slowing in the air, swirling as it spreads, and drifting up
+            const kd = 2.6, ex = 1 - Math.exp(-kd * tau), v0 = 110 + 190 * h3;
+            ang = W + (h2 - 0.5) * 0.9;
+            const dist = (v0 / kd) * ex, swirl = (6 + 20 * h4) * ex * Math.sin(5.5 * tau + TAU * h1);
+            x = hx + Math.cos(ang) * dist - Math.sin(ang) * swirl;
+            y = hy + Math.sin(ang) * dist + Math.cos(ang) * swirl - 18 * tau;
+          } else {
+            // it lets go gently, then the breeze takes it, straight, a little faster as it rises
+            const lift = smooth(0, 0.7, tau);
+            ang = W + (h2 - 0.5) * 0.3;
+            const dist = ((14 + 30 * h3) * tau + 0.5 * (6 + 16 * h4) * tau * tau) * lift;
+            x = hx + Math.cos(ang) * dist;
+            y = hy + Math.sin(ang) * dist - 7 * tau * lift;
           }
-          const r = m.rs[k] * shrink, d = dots[b * NB + Math.min(NB - 1, Math.floor(fade * NB))];
-          if (r < 0.75) d.rect(x - r, y - r, 2 * r, 2 * r); else { d.moveTo(x + r, y); d.arc(x, y, r, 0, TAU); }
+          const fade = (1 - smooth(life * (pixie ? 0.3 : 0.4), life, tau)) * room(x, y);
+          if (fade <= 0.01) continue;
+          const shrink = 1 - 0.35 * (tau / life);
+          if (pixie) {
+            // the glitter flickers as it turns in the air
+            const tw = 0.5 + 0.5 * Math.sin(19 * tau + TAU * h2);
+            if (b === 255) { stars.push(x, y, m.rs[k] * (0.7 + 0.6 * tw), fade * (0.35 + 0.65 * tw)); continue; }
+            if (h4 < 0.12) { dot(gold[Math.min(3, Math.floor(fade * (0.4 + 0.6 * tw) * 4))], x, y, Math.max(0.5, m.rs[k] * shrink)); continue; }
+          }
+          dot(dots[(b === 255 ? ALPHA.length - 1 : b) * NB + Math.min(NB - 1, Math.floor(fade * NB))], x, y, (b === 255 ? 0.7 : m.rs[k]) * shrink);
         }
       }
       dots.forEach((d, i) => { c.fillStyle = `rgba(62,47,36,${(ALPHA[Math.floor(i / NB)] * (((i % NB) + 1) / NB)).toFixed(3)})`; c.fill(d); });
+      gold.forEach((d, i) => { c.fillStyle = `rgba(176,136,76,${(0.9 * (i + 1) / 4).toFixed(3)})`; c.fill(d); });
+      // pixie: the glints, each a four-pointed star catching the light
       c.lineCap = 'round';
-      c.lineWidth = 0.5;
-      seeds.forEach((d, i) => { c.strokeStyle = `rgba(62,47,36,${(0.55 * (i + 1) / 4).toFixed(3)})`; c.stroke(d); });
+      c.lineWidth = 0.6;
+      for (let i = 0; i < stars.length; i += 4) {
+        const x = stars[i], y = stars[i + 1], L = stars[i + 2] * 1.4, a = Math.min(1, stars[i + 3]);
+        c.fillStyle = `rgba(176,136,76,${(0.9 * a).toFixed(3)})`;
+        c.beginPath(); c.arc(x, y, 0.5 + 0.5 * a, 0, TAU); c.fill();
+        c.strokeStyle = `rgba(186,146,84,${(0.85 * a).toFixed(3)})`;
+        c.beginPath(); c.moveTo(x - L, y); c.lineTo(x + L, y); c.moveTo(x, y - L); c.lineTo(x, y + L); c.stroke();
+      }
     },
   };
 
