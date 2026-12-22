@@ -751,15 +751,6 @@
     // stacked (headline above her): the stage need not clear the navigation, so close the gap
     stage.style.marginTop = sideBySide ? '' : (Math.min(0, 28 - top)) + 'px';
     stage.style.height = Math.ceil(top + H + Math.max(24, lh * 2)) + 'px';
-    // the motif buttons (motif-switcher.js): at the page's margins, level with her shoulders, where there is room
-    // beside her (as Chimes' buttons sit beside its roof); otherwise in a row above her
-    const svc = root.querySelector('[data-services]');
-    if (svc && !svc.hidden) {
-      const room = Math.min(photoLeft(0.14, 0.3) - margin, Wv - margin - textRight(0.14, 0.3)) - 24;
-      const side = mode !== 'narrow' && room >= 150;
-      svc.classList.toggle('is-placed', side);
-      svc.style.top = side ? (stage.offsetTop + top + 0.2 * H).toFixed(0) + 'px' : '';
-    }
     root.classList.add('is-ready');
     root.setAttribute('data-split-mode', mode);
     window.__split = {

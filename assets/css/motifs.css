@@ -23,40 +23,28 @@
 }
 @keyframes ln-in { from { opacity: 0; transform: translateY(.35em); } }
 
-/* ---------- the buttons beside her (motif-switcher.js): the previous and the next treatment, each shown by its motif ---------- */
-/* in a row above her on narrow screens; beside her, level with her shoulders, where there is room (split.js: .is-placed) */
-.svc { position: relative; z-index: 2; display: flex; justify-content: center; gap: 48px; padding: 6px var(--m) 20px; }
+/* ---------- the service buttons (motif-switcher.js): the previous and the next treatment, each shown by its motif ---------- */
+/* a row on top of the intro (client's request 2026-12-22): left-aligned beside her, centred when the call to action stacks above her */
+.svc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin: 0 0 22px; }
+.split__cta:not(.is-placed) .svc { justify-content: center; }
 .svc[hidden] { display: none; }
 .svc__btn {
-  display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
-  color: var(--ink); font: 500 11px/1.2 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--ink); font: 500 10px/1.2 var(--sans-x); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
 }
 .svc__btn--next { flex-direction: row-reverse; }
 .svc__icon {
-  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%;
   background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), 0 0 0 1px rgba(23, 20, 18, .09), 0 10px 26px -10px rgba(23, 20, 18, .35);
   transition: transform .35s var(--ease);
 }
-.svc__icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.svc__icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .svc__label { padding-bottom: 2px; border-bottom: 1px solid transparent; transition: border-color .25s; }
 .svc__btn:hover .svc__label, .svc__btn:focus-visible .svc__label { border-color: currentColor; }
 .svc__btn--prev:hover .svc__icon { transform: translateX(-3px); }
 .svc__btn--next:hover .svc__icon { transform: translateX(3px); }
-.svc.is-placed { position: absolute; left: 0; right: 0; height: 0; padding: 0; }
-.svc.is-placed .svc__btn { position: absolute; top: 0; flex-direction: column; transform: translateY(-50%); }
-.svc.is-placed .svc__btn--prev { left: var(--m); }
-.svc.is-placed .svc__btn--next { right: var(--m); }
-/* in the row on a phone: smaller, so both fit */
-@media (max-width: 559px) {
-  .svc:not(.is-placed) { gap: 12px; padding-inline: 12px; }
-  .svc:not(.is-placed) .svc__btn { gap: 7px; font-size: 10px; }
-  .svc:not(.is-placed) .svc__icon { width: 34px; height: 34px; }
-  .svc:not(.is-placed) .svc__icon svg { width: 18px; height: 18px; }
-}
-.js .svc { opacity: 0; transition: opacity 1.2s .4s var(--ease); }
-.split.is-ready .svc { opacity: 1; }
-html.still .svc { transition: none; }
+@media (max-width: 400px) { .svc { gap: 10px 14px; } .svc__btn { gap: 6px; } }
 
 /* ---------- changing motif (split-change.js) ---------- */
 .split__change { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity .12s linear; }
@@ -71,16 +59,21 @@ html.still .svc { transition: none; }
 /* materials: the new text comes in on the change's canvas; the page's lines show once it has settled */
 .split[data-changing="materials"][data-motif-kind="text"] .split__text > .ln { visibility: hidden; }
 
-/* ---------- the words follow the treatment (motif-switcher.js): the headline folds word by word, the intro drifts ---------- */
-.split__title .w, .split__intro .w { display: inline-block; }
-.split__title .w { transform-origin: 50% 80%; }
+/* ---------- the words follow the treatment (motif-switcher.js): wiped away and on by a soft edge, left to right ---------- */
+/* a gradient mask wider than the text slides across it: leaving, the clear part grows from the left; arriving,
+   the opaque part does. The edge is about a quarter of the block wide */
 @media (prefers-reduced-motion: no-preference) {
-  [data-words="out"] .split__title .w { animation: w-fold-out .28s cubic-bezier(.55, 0, .8, .3) both; animation-delay: calc(var(--i) * 45ms); }
-  [data-words="in"] .split__title .w { animation: w-fold-in .56s var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
-  [data-words="out"] .split__intro .w { animation: w-out .24s ease-in both; animation-delay: calc(var(--i) * 10ms); }
-  [data-words="in"] .split__intro .w { animation: w-in .52s var(--ease) both; animation-delay: calc(120ms + var(--i) * 16ms); }
+  [data-words] .split__title, [data-words] .split__intro {
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 260% 100%; mask-size: 260% 100%;
+  }
+  [data-words="out"] .split__title, [data-words="out"] .split__intro {
+    -webkit-mask-image: linear-gradient(90deg, transparent 50%, #000 60%); mask-image: linear-gradient(90deg, transparent 50%, #000 60%);
+    animation: words-wipe .44s cubic-bezier(.55, 0, .85, .45) both;
+  }
+  [data-words="in"] .split__title, [data-words="in"] .split__intro {
+    -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 50%); mask-image: linear-gradient(90deg, #000 40%, transparent 50%);
+    animation: words-wipe .7s cubic-bezier(.2, .6, .3, 1) both;
+  }
+  [data-words] .split__intro { animation-delay: .08s; }
 }
-@keyframes w-fold-out { to { transform: scaleY(0); opacity: 0; } }
-@keyframes w-fold-in { from { transform: scaleY(0); opacity: 0; } }
-@keyframes w-out { to { transform: translateY(-.25em); opacity: 0; } }
-@keyframes w-in { from { transform: translateY(.35em); opacity: 0; } }
+@keyframes words-wipe { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }

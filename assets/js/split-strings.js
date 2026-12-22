@@ -73,7 +73,6 @@
     spread: 0.85,      // 1: pitch exactly follows string length, as on a real instrument; 0: one note
     // changing motif (split-change.js)
     change: 'materials', // 'materials': each motif leaves its own way, the new one following a gap behind | 'revolve'
-    shimmerChange: 'dandelion', // Shimmer's own way out: 'dandelion' ("Breeze": drifts away on a breeze) | 'pixie' (blown off a palm)
   };
   // devices without hover (phones and tablets): scrolling plays the lines, and the sound starts quieter
   const hover = window.matchMedia('(hover: hover)');

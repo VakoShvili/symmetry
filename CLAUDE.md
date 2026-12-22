@@ -18,7 +18,7 @@ Below the hero, `index.html` has only the treatments list and the footer (the Ap
 - Silhouette text: Reckless **Condensed S Book** (`wdth` 50, `CNTR` 10, `wght` 300).
 - Intro ("Medical skin care…"): 24px on wide screens, 140% line height.
 - Serif everywhere: **Reckless VF** ("Standard M Light": `wdth` 100, `CNTR` 50, `wght` 200), set via `--serif`, `--serif-wght` and `--serif-axes` in `site.css`. All Reckless is set at **110% line height** (`--serif-lh`) with **no letter spacing**, including the silhouette text.
-- Hero headline: Reckless **Standard XL Light** (`CNTR` 100, `wght` 200), with "Wear your years" kept on the first line. Intro ("Medical skin care…"): **Standard M Regular** (`CNTR` 50, `wght` 400). `assets/fonts/reckless-vf-latin.woff2` is a Latin subset of the **TRIAL** font from the client's machine; a web licence from Displaay is needed before shipping.
+- Hero headline: Reckless **Standard XL Light** (`CNTR` 100, `wght` 200). It names the motif's treatment, which is kept on the first line (in a nowrap `<span>`); see "Each treatment's words". Intro ("Medical skin care…"): **Standard M Regular** (`CNTR` 50, `wght` 400). `assets/fonts/reckless-vf-latin.woff2` is a Latin subset of the **TRIAL** font from the client's machine; a web licence from Displaay is needed before shipping.
 - Sans: body text is **Zalando Sans** (`--sans`); links, labels, small uppercase titles and the logo are **Zalando Sans Expanded** (`--sans-x`) (OFL, from Google Fonts, self-hosted in `assets/fonts`). It runs wide, so uppercase tracking is .07em and body text is 15px. Jost and Bodoni Moda, from an older version, were deleted on 2026-12-19.
 - No italics and no accent colour in headlines: the client called that "really AI".
 
@@ -108,51 +108,50 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
 - **Shimmer**: particles, not strings. Every speck is on a spring to its home; the cursor is a soft oval field that pushes them out of its way, and they settle back (`hand`, `advance`). A tap blows them outward (`tap`); on touch screens a row the pick passes jumps (`strike`). The rows still sound as the hand crosses them. Densest at the cut, fading towards her outline, with a faint rim along it so her shape still reads. It starts with its own brush: **size 112** (down 10% from 125 on 2026-12-21) and **strength 10** (the slider's max), client's request 2026-12-19. Silk and Shimmer also start with their own instrument, scale, pitch and (Shimmer) note length; see Strings above. A motif sets such starting values in `settings` (split-motifs.js); `split-strings.js` keeps each motif's values of them apart, so a change on Shimmer doesn't carry over to Text or Silk, Reset goes back to the current motif's start, and `?tune`'s save and Copy settings keep the text's values (`__strings.startFor()`, `textValues`).
 - Tests: `__motifs.choose(id)` (the layout follows a frame or two later); `__strings.pause(true)` stops the clock so `tick(ms)` alone moves the strings and the shimmer particles (screenshots of motion); `SplitMotifs.list.shimmer.tap(x, y)` in stage px.
 
-## Service buttons and changing motif (2026-12-22)
+## Service buttons, each treatment's words, and changing motif (2026-12-22)
 
-**Service buttons** (`[data-services]` in `index.html`, filled by `motif-switcher.js`, placed by `split.js`, styled in `motifs.css`): two buttons named after treatments, as Chimes' side buttons are named after the next countries (client's choice over a three-way slider). Each motif stands for a treatment (`service` in `split-motifs.js`):
+**Service buttons** (`[data-services]` in `index.html`, inside `.split__cta`, filled by `motif-switcher.js`, styled in `motifs.css`): two buttons named after treatments, as Chimes' side buttons are named after the next countries. They sit in a row **on top of the intro** (client's request; they were at the page's margins first): left-aligned beside her, centred when the CTA stacks above her. Each motif stands for a treatment (`service` in `split-motifs.js`):
 - Text → **Lines & volume**;
 - Silk → **Body contouring** (the threads trace her contours);
-- Shimmer → **Laser & light** (the client's own pairing).
+- Shimmer → **Laser & light**.
 
-The left button shows the previous motif (its icon in a glass circle, its service below), the right one the next. They sit at the page's margins, level with her shoulders (`top + 0.2·H`), when there are 150px beside her; otherwise they form a centred row above her (phones, and 820×1180), smaller under 560px.
+The left button shows the previous one (its motif's icon in a glass circle, then its name), the right one the next.
 
-**Each treatment's words** (client's request 2026-12-22): the headline and the intro change with the motif. They live in `index.html` as `<template data-copy="article|silk|shimmer">`, each with `[data-title]` and `[data-intro]`; the page's own markup holds the text's.
-- Lines & volume: "Wear your years / beautifully." (kept) · "Injectables dosed with restraint, to soften lines rather than freeze them, planned by doctors who listen first."
-- Body contouring: "At home in / your own shape." · "Non-surgical sculpting and skin tightening, with results that settle in slowly, like a dress made for you."
-- Laser & light: "Let the light / be kind to you." · "Pigment, redness and texture, treated with light chosen for your skin and the season, best begun in winter."
+**Each treatment's words**: the headline names the treatment (client's request), and the intro is about it. They live in `index.html` as `<template data-copy="article|silk|shimmer">`, each with `[data-title]` and `[data-intro]`; the page's own markup holds the text's.
+- "Lines & volume, / with restraint." · "Injectables dosed with restraint, to soften lines rather than freeze them, planned by doctors who listen first."
+- "Body contouring / that fits you." · "Non-surgical sculpting and skin tightening, with results that settle in slowly, like a dress made for you."
+- "Laser & light, / in good time." · "Pigment, redness and texture, treated with light chosen for your skin and the season, best begun in winter."
+- Second lines are kept short so the headline holds two lines down to 1100px. "Wear your years beautifully." and the general intro ("Medical skin care, considered injectables and body treatments…") were replaced.
 
-The headline's first line stays in its `<span>` (nowrap), as before. `motif-switcher.js` (`words()`) swaps them GSAP SplitText-style:
-- the headline folds flat word by word and unfolds in its new words;
-- the intro's words drift out and back in (`[data-words]` in `motifs.css`).
+With the motif, `motif-switcher.js` (`words()`) wipes them away and on with a soft edge, left to right, the way the sweep runs: a gradient mask slides across (`[data-words]`, `words-wipe` in `motifs.css`). A word-by-word fold was tried first and dropped. When stacked above her, `split.js` (`lockCopyHeights`) gives them the height of their longest version, so the figure doesn't move. Reduced motion and `?still` swap them at once.
 
-While they animate each word is an inline-block span; afterwards they are plain text again, so Reckless keeps its kerning. When the headline and intro are stacked above her, `split.js` (`lockCopyHeights`) gives them the height of their longest version, so the figure doesn't move when they change. Reduced motion and `?still` swap them at once.
+**Changing motif** (`assets/js/split-change.js`): the photo never moves; only the motif changes. Tried and dropped on 2026-12-22:
+- a photo turntable (the turning photo looked odd);
+- Strum;
+- for the text: falling letters, writing-in, Drift and Fold;
+- for Shimmer: Dandelion seeds and swaying ("no dandelion shapes or leaning"), and Pixie dust.
 
-**Changing motif** (`assets/js/split-change.js`): the photo never moves; only the motif changes. Tried and dropped on 2026-12-22: a photo turntable (the turning photo looked odd), Strum, falling letters, writing-in, Drift for the text, and seed shapes and swaying for Shimmer (client: "no dandelion shapes or leaning"). Two ways to compare, under **When the motif changes** in the panel (`P.change` in `split-strings.js`, or `?change=`):
-- **Its own way** (`materials`, the default): a sweep runs along every row from the cut to her outline, crown first. The old motif leaves its own way as the sweep passes, and **the new one follows a gap behind, so the two never overlap** (client: "the lines to shimmer transition is excellent… that's what I want with others too"). The new motif is revealed on the page if it is a canvas motif (`__strings.revealWith(fn)`); new text is drawn on the change's canvas until it has settled.
-  - **Silk**: each thread shrinks along its own path towards her outline. No gap: the next motif appears right behind it.
-  - **Shimmer**, two ways out (`P.shimmerChange`, "Shimmer leaves as" in the panel, shown with Its own way):
-    - **Breeze** (`dandelion`, the default): the specks let go slowly (2.6 s sweep) and drift straight up and to the right on one breeze as plain dust, fading. A 900 ms gap lets you see the vanishing edge before the next motif comes in.
-    - **Pixie dust** (`pixie`): blown off a palm, a puff that streams away to the right, fast then slowing, swirling and spreading, with gold glitter and four-pointed glints flickering. 1.6 s sweep, 520 ms gap.
-    - Anything still in the air fades as the new motif comes near it (`roomFor`), so it never sits on the new one; past her outline it floats on after the page is handed back.
-  - **Text** (**Fold**, client's choice): letters fold flat onto their baseline one by one, as SplitText folds characters, and unfold to arrive. The next motif follows 500 ms behind.
-  - The way out is drawn on a 2D canvas over the hero, from the old motif's own strings (`leave(c, S, env)` in `split-motifs.js`; `env.q(s)`, `env.since(s, u)`, `env.room(x, y)`, `env.style`) or from the text's glyphs (sprites from a picture of the text).
+Two ways to compare, under **When the motif changes** in the panel (`P.change` in `split-strings.js`, or `?change=`):
+- **Its own way** (`materials`, the default): a sweep runs along every row from the cut to her outline, crown first. The old motif leaves its own way as the sweep passes, and **the new one follows a gap behind, so the two never overlap** (client: the Silk to Shimmer change is the model). The sweep is measured from her outline (`field()`), so every motif is passed at the same x at the same moment. Measuring it against each motif's own row length let Silk's shorter crown rows run into the text: the overlap the client spotted.
+  - **Silk**: each thread shrinks along its own path towards her outline.
+  - **Shimmer**, **Breeze**: the specks let go and drift straight up and to the right as plain dust, fast (1.5 s sweep, about 1 s each in the air), fading. A 550 ms gap shows its vanishing edge before the next motif. Anything still in the air fades as the new motif comes near it (`roomFor`).
+  - **Text**, **reveal wipe** (as GSAP's mask reveals): each line is wiped away from the cut by a soft edge (`FEATHER` 22px) running with the sweep, and wiped on behind it when the text arrives. It is drawn line by line on a layer of its own, with the edge cut by a gradient (`wipeText`).
+  - A canvas motif arriving is revealed on the page (`__strings.revealWith(fn)`); new text is drawn on the change's canvas until it is whole.
+  - The way out is drawn on a 2D canvas over the hero, from the old motif's own strings (`leave(c, S, env)` in `split-motifs.js`, with `env.q(s)`, `env.since(s, u)`, `env.room(x, y)`) or from a picture of the text.
 - **Revolve**: each row is a band round her from the cut to her outline. The old motif rolls round her side out of sight, and the new one comes round from behind the cut (WebGL, pictures of both motifs).
 
 While a change plays, `[data-changing]` on the hero says which: the strings can't be played and the sound switch hides. Picks during a change wait, and only the last one plays; a pick while Shimmer's dust is still floating starts at once and clears it. Falls back to the plain fade with reduced motion, without WebGL, with the hero off screen, or before the text's picture is ready. `?still` and `?edit` never animate a change.
-- **Knobs** (top of `split-change.js`), by the motif leaving (and Shimmer's way):
-  - `SWEEP` (Text 1700 ms, Silk 1500, Shimmer 2600 / 1600);
-  - `GAP` (Text 500, Silk 0, Shimmer 900 / 520);
-  - `LINGER` (how long its remains stay in the air);
-  - `TEXT` (420 ms out, 480 in a letter);
-  - `LAG` 0.45 (crown first);
-  - `REV` for Revolve.
-  - The breeze, the puff and the glitter are in Shimmer's `leave()`.
+- **Knobs** (top of `split-change.js`), by the motif leaving:
+  - `SWEEP` (Text 1600 ms, Silk 1500, Shimmer 1500);
+  - `GAP` (Text 260, Silk 0, Shimmer 550; `GAP_TO_TEXT` Silk 160);
+  - `LINGER` (Shimmer 1400);
+  - `FEATHER`, `LAG` 0.45 (crown first) and `REV` for Revolve.
+  - The breeze's speed and direction are in Shimmer's `leave()`.
 - **Text picture**: an SVG of the measured glyph positions with Reckless embedded as a data URL, made at idle after each layout.
 - **Tests:**
   - `__change.hold(ms)` and `resume()` stop a change (or the floating dust) at a moment; play a change with `__motifs.choose(id, dir)` and hold it at once;
-  - the words' CSS animations can be paused with `document.getAnimations()`;
-  - `__change.disable()` forces the fallback; `floating` says whether dust is still in the air.
+  - the words' wipe can be held by setting `data-words="in"` on `[data-head]` and `[data-cta]` and pausing its animations;
+  - `__change.disable()` forces the fallback.
   - A hidden in-app browser runs about 1 frame a second, so judge timing only with the pane in view.
 
 ## Glass floaters (credits and string settings)

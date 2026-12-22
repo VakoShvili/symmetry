@@ -2,20 +2,18 @@
    it is; only the motif changes. Two ways, to compare (client review, 2026-12-22), chosen in the string
    settings ("When the motif changes", __strings.P.change) or with ?change=materials|revolve:
 
-   materials  a sweep runs along every row from the cut to her outline, crown first. The old one leaves its own
-              way as the sweep passes, and the new motif follows a gap behind, so the two never overlap:
+   materials  a sweep runs along every row from the cut to her outline, crown first, measured from her outline so
+              every motif is passed at the same x at the same moment. The old motif leaves its own way as the
+              sweep passes, and the new one follows a gap behind, so the two never overlap:
                 Silk     each thread shrinks along its own path towards her outline;
-                Shimmer  on a breeze ('dandelion': the specks let go and drift away, slowly, up and to the right,
-                         as dust, no swaying), or pixie dust blown off a palm (a puff that streams away, swirling
-                         and glittering): P.shimmerChange. What is left of it fades as the new motif comes near
-                         (roomFor);
-                Text     its letters fold flat onto their baseline one after another, as GSAP's SplitText folds
-                         characters; arriving, they unfold the same way.
+                Shimmer  a breeze: the specks let go and drift away, up and to the right, as dust, fading; what
+                         is left of it fades as the new motif comes near (roomFor);
+                Text     a reveal wipe, as GSAP's mask reveals: each line is wiped away from the cut by a soft edge
+                         that runs with the sweep, and arriving, wiped on behind it.
               The way out is drawn on a canvas over the hero, from the old motif's own strings (a canvas motif's
-              leave() in split-motifs.js) or the text's glyphs (from a picture of it). A canvas motif arriving is
-              revealed on the page (__strings.revealWith); the text arriving is drawn here until it has settled.
-              The page is handed back as soon as the new motif is in; what is left of the old one (Shimmer's
-              seeds) floats on over it.
+              leave() in split-motifs.js) or the text (from a picture of it). A canvas motif arriving is revealed
+              on the page (__strings.revealWith); the text arriving is drawn here until it is whole. The page is
+              handed back as soon as the new motif is in; what is left of the old one floats on over it.
    revolve    her drawn half rolls round her body like a turntable: every row is a band round her from the
               cut to her outline, the old motif turns away round her side out of sight, and the new one comes
               round from behind the cut. The other way when you pick the previous motif. Pictures of the two
@@ -32,13 +30,14 @@
 
   // ---------- the knobs ----------
   const STYLES = ['materials', 'revolve'];
-  // materials, by the motif leaving (and Shimmer's way out): the sweep from the cut to her outline, ms; the gap
-  // the new motif keeps behind it, ms, so the two never overlap and the old one's vanishing edge shows; and the
-  // longest anything of the old one lingers once the sweep has passed (Shimmer's dust and seeds, split-motifs.js)
-  const SWEEP = { article: 1700, silk: 1500, shimmer: { dandelion: 2600, pixie: 1600 } };
-  const TEXT = { out: 420, in: 480 };   // a letter folding flat, and unfolding, ms
-  const GAP = { article: TEXT.out + 80, silk: 0, shimmer: { dandelion: 900, pixie: 520 } };
-  const LINGER = { article: TEXT.out, silk: 0, shimmer: { dandelion: 2100, pixie: 1800 } };
+  // materials, by the motif leaving: the sweep from the cut to her outline, ms; the gap the new motif keeps behind
+  // it, ms (more when the text comes in after the silk), so the two never overlap and the old one's vanishing
+  // edge shows; and how long anything of the old one lingers once the sweep has passed (Shimmer's dust)
+  const SWEEP = { article: 1600, silk: 1500, shimmer: 1500 };
+  const GAP = { article: 260, silk: 0, shimmer: 550 };
+  const GAP_TO_TEXT = { silk: 160 };
+  const LINGER = { article: 0, silk: 0, shimmer: 1400 };
+  const FEATHER = 22;      // px: the soft edge of the text's wipe
   const LAG = 0.45;        // how far down the screen the sweep has got before the last row starts: crown first
   const REV = { OUT: 640, IN: 820, OVERLAP: 0.55 };  // revolve: turning away, turning in, and when the turn in starts (share of OUT)
   const WAIT_MS = 400;     // longest wait for the new motif's picture before giving up
@@ -51,8 +50,6 @@
   const qs = (location.search.match(/[?&]change=(materials|revolve)\b/) || [])[1];
   if (qs && window.__strings) window.__strings.P.change = qs;
   const style = () => { const v = window.__strings && window.__strings.P.change; return STYLES.includes(v) ? v : 'materials'; };
-  const shimmerWay = () => (window.__strings && window.__strings.P.shimmerChange === 'pixie' ? 'pixie' : 'dandelion');
-  const byWay = (v, way) => (typeof v === 'object' ? v[way] : v);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
   const easeIn = (t) => t * t * t;
@@ -201,66 +198,70 @@
     const r = stage.getBoundingClientRect(), vy0 = -r.top - 40, vy1 = (h || window.innerHeight) - r.top + 40, span = Math.max(1, vy1 - vy0);
     return { r, vy0, vy1, order: (y) => clamp((y - vy0) / span, 0, 1) };
   }
-  /** the text's glyphs, ready to draw one by one from a picture of it */
+  /** Her outline at every height on screen: the sweep runs from the cut to it, so every motif (silk rows, text
+      lines, shimmer specks) is passed at the same x at the same moment, whatever its own row's length */
+  function field(V) {
+    const sp = window.__split, y0 = Math.floor(V.vy0 - 500), step = 2, n = Math.ceil((V.vy1 - V.vy0 + 1000) / step), R = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const y = y0 + i * step, r = sp.rightAt(y, y); R[i] = r == null ? 0 : Math.max(0, r - sp.Xc); }
+    return { Xc: sp.Xc, R: (y) => R[clamp(Math.round((y - y0) / step), 0, n - 1)] };
+  }
+  /** where the sweep is at height y, el ms in (x, stage px) */
+  const edgeAt = (a, y, el) => a.F.Xc + a.F.R(y) * frontQ(a.V.order(y), el, a.sw);
+  /** ms since the sweep passed x at height y (negative before) */
+  function sinceAt(a, x, y, el) {
+    const R = a.F.R(y);
+    return R > 0 ? since(a.V.order(y), clamp((x - a.F.Xc) / R, 0, 1), el, a.sw) : el - a.sw;
+  }
+  /** the text, line by line, ready to draw from a picture of it */
   function textBlock(rect) {
-    const bmp = picture(rect, true, null);
-    if (!bmp) return null;
-    const fs = text.fs;
-    return { bmp, rect, k: rect.k, fs, asc: fs * 0.98, h: fs * 1.34,
+    const bmp = picture(rect, true, null), sp = window.__split;
+    if (!bmp || !sp) return null;
+    const fs = text.fs, lh = sp.lh || fs * 1.1;
+    return { bmp, rect, k: rect.k, asc: lh * 0.78, h: lh,
       lines: text.lines.map((l) => {
-        const a = l.g[0], z = l.g[l.g.length - 1];
-        return { base: l.base, g: l.g, x0: a ? a.x : 0, span: a ? Math.max(1, z.x + z.w - a.x) : 1 };
-      }).filter((l) => l.g.length) };
+        const g0 = l.g[0], z = l.g[l.g.length - 1];
+        return g0 ? { base: l.base, x0: g0.x - 2, x1: z.x + z.w + 2 } : null;
+      }).filter(Boolean) };
   }
-  /** one glyph, scaled about the middle of its baseline (sx, sy) and faded */
-  function glyph(c, B, m, g, line, sx, sy, alpha) {
-    if (alpha <= 0.003 || Math.abs(sy) < 0.003) return;
-    const k = B.k, cx = g.x + g.w / 2, cy = line;
-    c.setTransform(m.a * sx, 0, 0, m.d * sy, m.e + cx * m.a, m.f + cy * m.d);
-    c.globalAlpha = alpha;
-    c.drawImage(B.bmp, (g.x - B.rect.x0) * k, (line - B.asc - B.rect.y0) * k, g.w * k, B.h * k, -g.w / 2, -B.asc, g.w, B.h);
-  }
-  /** the text, letter by letter, as the sweep passes, as GSAP's SplitText folds characters: leaving (out), each
-      letter folds flat onto its baseline; arriving, it unfolds */
-  function sweepText(c, B, el, sw, V, out) {
-    const m = c.getTransform(), T = TEXT, fs = B.fs, top = B.rect.y0 + B.asc, bot = B.rect.y0 + B.rect.h - (B.h - B.asc);
+  /* The text's reveal wipe, as GSAP's mask reveals do: each line is wiped by a soft edge that runs with the sweep.
+     Leaving, the line is wiped away from the cut; arriving, it is wiped on behind the sweep. Drawn line by line
+     on a layer of its own, the soft edge cut with a gradient. */
+  let tl = null, tg = null;
+  function wipeText(c, a, B, el, out) {
+    const V = a.V, { d } = fit(c2d);
+    if (!tl) { tl = document.createElement('canvas'); tg = tl.getContext('2d'); }
+    if (tl.width !== c2d.width || tl.height !== c2d.height) { tl.width = c2d.width; tl.height = c2d.height; }
+    tg.setTransform(1, 0, 0, 1, 0, 0);
+    tg.clearRect(0, 0, tl.width, tl.height);
+    tg.setTransform(d, 0, 0, d, V.r.left * d, V.r.top * d);
+    const k = B.k, R = B.rect;
     for (const l of B.lines) {
-      if (l.base < V.vy0 - fs * 2 || l.base > V.vy1 + fs * 2 || l.base < top || l.base > bot) continue;
-      const o = V.order(l.base);
-      for (const g of l.g) {
-        const ms = since(o, (g.x + g.w / 2 - l.x0) / l.span, el, sw);
-        if (out) {
-          if (ms <= 0) { glyph(c, B, m, g, l.base, 1, 1, 1); continue; }
-          const a = ms / T.out;
-          if (a >= 1) continue;
-          // it folds flat onto its baseline, away from you, faster as it goes
-          const e = a * a;
-          glyph(c, B, m, g, l.base, 1 + 0.14 * Math.sin(Math.PI * e), Math.cos((e * Math.PI) / 2), 1 - smooth(0.7, 1, e));
-        } else {
-          if (ms <= 0) continue;
-          const a = Math.min(1, ms / T.in), e = easeOut(a);
-          glyph(c, B, m, g, l.base, 1 + 0.1 * Math.sin(Math.PI * e), Math.sin((e * Math.PI) / 2), smooth(0, 0.3, a));
-        }
-      }
+      const top = l.base - B.asc;
+      if (top + B.h < V.vy0 || top > V.vy1 || top < R.y0 || top + B.h > R.y0 + R.h) continue;
+      // the edge: leaving, it starts a feather short of the cut and ends at her outline; arriving, it runs a
+      // feather past her outline, so at either end the line is whole or gone
+      const Rr = a.F.R(l.base), q = frontQ(V.order(l.base), el, a.sw);
+      const e = out ? a.F.Xc - FEATHER + (Rr + FEATHER) * q : a.F.Xc + (Rr + FEATHER) * q;
+      if (out ? e >= l.x1 + FEATHER : e <= l.x0) continue;
+      tg.globalCompositeOperation = 'source-over';
+      tg.drawImage(B.bmp, (l.x0 - R.x0) * k, (top - R.y0) * k, (l.x1 - l.x0) * k, B.h * k, l.x0, top, l.x1 - l.x0, B.h);
+      tg.globalCompositeOperation = 'destination-out';
+      const gr = out ? tg.createLinearGradient(e, 0, e + FEATHER, 0) : tg.createLinearGradient(e - FEATHER, 0, e, 0);
+      gr.addColorStop(0, out ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
+      gr.addColorStop(1, out ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,1)');
+      tg.fillStyle = gr;
+      if (out) tg.fillRect(l.x0 - 1, top, e + FEATHER - l.x0 + 1, B.h);
+      else tg.fillRect(e - FEATHER, top, l.x1 - e + FEATHER + 1, B.h);
     }
-    c.setTransform(m);
-    c.globalAlpha = 1;
+    tg.globalCompositeOperation = 'source-over';
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(tl, 0, 0);
+    c.restore();
   }
   /** How clear of the new motif a point is (0–1): what is left of the old one (Shimmer's dust) fades out as the
-      new one comes near it, so the two never overlap. From where the new one has got to on each height. */
-  function roomFor(a, V, elIn) {
-    const sp = window.__split;
-    if (!sp || !a.inMotif) return () => 1;
-    const y0 = Math.floor(V.vy0 - 500), step = 3, n = Math.ceil((V.vy1 - V.vy0 + 1000) / step), edge = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const y = y0 + i * step, r = sp.rightAt(y, y);
-      edge[i] = r == null ? -1e9 : sp.Xc + (r - sp.Xc) * frontQ(V.order(y), elIn, a.sw);
-    }
-    return (x, y) => {
-      const i = Math.round((y - y0) / step), e = i >= 0 && i < n ? edge[i] : -1e9;
-      return smooth(e + 2, e + 28, x);
-    };
-  }
+      new one comes near it, so the two never overlap */
+  const roomFor = (a, elIn) => (x, y) => (a.F.R(y) > 0 ? smooth(edgeAt(a, y, elIn) + 2, edgeAt(a, y, elIn) + 28, x) : 1);
   /** a frame of the sweep; returns how far in it is, ms */
   function drawMaterials(a, now) {
     const el = (a.held != null ? a.held : now) - a.t0;
@@ -268,22 +269,23 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, c2d.width, c2d.height);
     const V = (a.V = view(h));
+    a.F = field(V);
     c.setTransform(d, 0, 0, d, V.r.left * d, V.r.top * d);
     c.save();
     // nothing crosses the cut onto her photograph
-    const sp = window.__split;
-    if (sp) { c.beginPath(); c.rect(sp.Xc - 0.5, V.vy0 - 600, 1e5, V.vy1 - V.vy0 + 1200); c.clip(); }
-    // the new text, coming in a gap behind the sweep (a canvas motif is revealed on the page itself)
-    if (a.inB) sweepText(c, a.inB, el - a.gap, a.sw, V, false);
+    c.beginPath(); c.rect(a.F.Xc - 0.5, V.vy0 - 600, 1e5, V.vy1 - V.vy0 + 1200); c.clip();
+    // the new text, wiped on a gap behind the sweep (a canvas motif is revealed on the page itself)
+    if (a.inB) wipeText(c, a, a.inB, el - a.gap, false);
     // the old motif, leaving its own way
     const o = a.old;
     if (el < a.outEnd) {
-      if (o.text) sweepText(c, o.B, el, a.sw, V, true);
+      if (o.text) wipeText(c, a, o.B, el, true);
       else {
-        const env = { t: o.t, P: o.P, geo: o.geo, u: () => 0, vel: () => 0, reveal: () => 1, style: a.way,
+        const env = { t: o.t, P: o.P, geo: o.geo, u: () => 0, vel: () => 0, reveal: () => 1,
           near: (s, m = 0) => s.base >= V.vy0 - m && s.base <= V.vy1 + m,
-          q: (s) => frontQ(V.order(s.base), el, a.sw), since: (s, u) => since(V.order(s.base), u, el, a.sw) / 1000,
-          room: roomFor(a, V, el - a.gap) };
+          q: (s) => clamp((edgeAt(a, s.base, el) - s.x0) / s.L, 0, 1),
+          since: (s, u) => sinceAt(a, s.x0 + u * s.L, s.base, el) / 1000,
+          room: roomFor(a, el - a.gap) };
         o.motif.leave(c, o.S, env);
       }
     }
@@ -445,22 +447,21 @@
     if ((wasText || toText) && !textOK) return false;   // the text's picture isn't ready yet
     if (glow) { glow = null; hide(c2d, false); }          // the last change's seeds give way to this one
     if (st === 'materials') {
-      const from = sc.id in SWEEP ? sc.id : 'article', way = shimmerWay();
-      const sw = byWay(SWEEP[from], way), gap = byWay(GAP[from], way);
+      const from = sc.id in SWEEP ? sc.id : 'article', sw = SWEEP[from];
+      const gap = toText && from in GAP_TO_TEXT ? GAP_TO_TEXT[from] : GAP[from];
       let old;
       if (wasText) { const B = textBlock(rect); if (!B) return false; old = { text: true, B }; }
       else { if (!sc.motif.leave) return false; old = { motif: sc.motif, S: sc.S, t: sc.t, geo: sc.geo, P: sc.P }; }
       const inB = toText ? textBlock(rect) : null;
       if (toText && !inB) return false;
       if (!c2d) { c2d = overlay('2d'); g2d = c2d.getContext('2d'); }
-      const a = anim = { style: st, dir, t0: now, id, old, sw, gap, way, inB, inMotif: true, held: null, V: null, key: meshKey(sp),
-        outEnd: sw + byWay(LINGER[from], way),
-        revealEnd: sw + gap + (toText ? TEXT.in : 0) };
+      const a = anim = { style: st, dir, t0: now, id, old, sw, gap, inB, held: null, V: null, F: null, key: meshKey(sp),
+        outEnd: sw + LINGER[from], revealEnd: sw + gap };
       setChanging('materials');
       show(c2d);
       drawMaterials(a, now);
       // a canvas motif arriving is revealed behind the sweep, on the page
-      if (!toText) api.revealWith((s) => (a.V ? frontQ(a.V.order(s.base), (a.held != null ? a.held : performance.now()) - a.t0 - a.gap, a.sw) : 0));
+      if (!toText) api.revealWith((s) => (a.F ? clamp((edgeAt(a, s.base, (a.held != null ? a.held : performance.now()) - a.t0 - a.gap) - s.x0) / s.L, 0, 1) : 0));
       const onMotif = () => { root.removeEventListener('strings:motif', onMotif); root.setAttribute('data-arrived', ''); };
       root.addEventListener('strings:motif', onMotif);
       apply(id, 'none');

@@ -47,10 +47,9 @@
   }
 
   // ---------- the words: the headline and the intro follow the treatment ----------
-  /* Each motif's headline and intro are in index.html (<template data-copy>). With the motif they change as
-     GSAP's SplitText would have them: the headline folds flat word by word, as the text's letters do, and
-     unfolds in its new words; the intro's words drift out and back in (motifs.css, [data-words]). While they
-     animate, each word is a span; afterwards the words are plain text again, so the face keeps its kerning. */
+  /* Each motif's headline (named after its treatment) and intro are in index.html (<template data-copy>). With
+     the motif they are wiped away and wiped on by a soft edge, left to right, the way the sweep runs through her
+     (motifs.css, [data-words]). */
   const head = document.querySelector('[data-head]'), cta = document.querySelector('[data-cta]');
   const titleEl = head && head.querySelector('.split__title'), introEl = cta && cta.querySelector('.split__intro');
   const copyOf = (id) => {
@@ -59,44 +58,23 @@
     return ti && it ? { title: ti.innerHTML, intro: it.innerHTML } : null;
   };
   const calm = () => document.documentElement.classList.contains('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /** wrap each word in a span numbered for the stagger, keeping the markup (the first line's span, the break) */
-  function split(el) {
-    let i = 0;
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-    while (walk.nextNode()) nodes.push(walk.currentNode);
-    nodes.forEach((n) => {
-      const f = document.createDocumentFragment();
-      n.data.split(/(\s+)/).forEach((w) => {
-        if (!w) return;
-        if (/^\s+$/.test(w)) { f.append(w); return; }
-        const sp = document.createElement('span');
-        sp.className = 'w'; sp.style.setProperty('--i', i++); sp.textContent = w;
-        f.append(sp);
-      });
-      n.replaceWith(f);
-    });
-    return i;
-  }
+  const OUT_MS = 520, IN_MS = 820;   // as long as the wipes in motifs.css
   let shown = 'article', wordsT = 0;
+  const mark = (v) => [head, cta].forEach((e) => { if (v) e.setAttribute('data-words', v); else e.removeAttribute('data-words'); });
   function put(c) { titleEl.innerHTML = c.title; introEl.innerHTML = c.intro; }
   function words(id, animate) {
-    const c = copyOf(id), was = copyOf(shown);
+    const c = copyOf(id);
     if (!c || !titleEl || !introEl || id === shown) return;
     clearTimeout(wordsT);
     shown = id;
-    if (!animate || calm() || !was) { put(c); head.removeAttribute('data-words'); cta.removeAttribute('data-words'); return; }
-    // out: the words as they were fold away; in: the new ones arrive; then plain text again
-    put(was);
-    const nt = split(titleEl), ni = split(introEl);
-    head.setAttribute('data-words', 'out'); cta.setAttribute('data-words', 'out');
-    const out = Math.max((nt - 1) * 45 + 280, (ni - 1) * 10 + 240) + 40;
+    if (!animate || calm()) { put(c); mark(null); return; }
+    // wiped away, then the new words wiped on
+    mark(null); void head.offsetWidth; mark('out');
     wordsT = setTimeout(() => {
       put(c);
-      const mt = split(titleEl), mi = split(introEl);
-      head.setAttribute('data-words', 'in'); cta.setAttribute('data-words', 'in');
-      const inn = Math.max((mt - 1) * 70 + 560, 120 + (mi - 1) * 16 + 520) + 40;
-      wordsT = setTimeout(() => { put(c); head.removeAttribute('data-words'); cta.removeAttribute('data-words'); }, inn);
-    }, out);
+      mark(null); void head.offsetWidth; mark('in');
+      wordsT = setTimeout(() => mark(null), IN_MS);
+    }, OUT_MS);
   }
   // the words of the motif the page opens on (the page's own are the text's)
   words(current, false);
