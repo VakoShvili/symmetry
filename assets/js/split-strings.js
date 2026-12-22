@@ -90,9 +90,7 @@
   let enableAt = Infinity;  // after the lines have faded in
   let running = false, lastT = 0, lastNote = 0;
   const ptr = { x: 0, y: 0, px: 0, py: 0, t: 0, scroll: 0, valid: false };
-  // a turn of the platform (split-turn.js) hides the strings while it plays: they can't be played then
-  const turning = () => root.hasAttribute('data-turning');
-  const enabled = () => !reduce.matches && S.length > 0 && performance.now() >= enableAt && !turning();
+  const enabled = () => !reduce.matches && S.length > 0 && performance.now() >= enableAt;
   const still = () => document.documentElement.classList.contains('still');
 
   // ---------- motifs: what the strings are drawn as ----------
@@ -150,15 +148,14 @@
     if (enableAt === Infinity) enableAt = now + (still() ? 0 : 2300);
     if (motif) {
       // a canvas motif draws itself in, row by row from the crown: on load, and when it is chosen
-      // (not when it turns in on the platform: it arrives whole)
-      if ((first || changed) && !still() && !reduce.matches && !turning()) {
+      if ((first || changed) && !still() && !reduce.matches) {
         const total = 1100, dur = 750, delay = first ? 250 : 60;
         rv = { t0: now + delay, stagger: total / S.length, dur, end: now + delay + total + dur };
         enableAt = Math.max(enableAt, now + delay + total * 0.6);
       } else rv = null;
       render();
       kick();
-    } else if (changed && !turning()) {
+    } else if (changed) {
       enableAt = Math.max(enableAt, now + (still() ? 0 : 1100));   // the lines fade in (motifs.css)
     }
     root.dispatchEvent(new CustomEvent('strings:motif', { detail: { id, motif: M || null } }));
@@ -859,20 +856,6 @@
     get motif() { return motifId; },
     get textual() { return !motif; },
     render: () => render(),
-    /** for the turntable (split-turn.js): draw the canvas motif whole (no draw-in) between two stage heights,
-        into a 2D context already set to stage coordinates, at clock t (s; default: its own). false for the text */
-    paint(c, y0, y1, t) {
-      if (!motif || !S.length) return false;
-      const keep = { rv, t: env.t, y0: env.y0, y1: env.y1 };
-      rv = null; env.y0 = y0; env.y1 = y1;
-      if (t != null) env.t = t;
-      c.save();
-      try { motif.draw(c, S, env); } finally {
-        c.restore();
-        rv = keep.rv; env.t = keep.t; env.y0 = keep.y0; env.y1 = keep.y1;
-      }
-      return true;
-    },
     /** for tests: stop the clock (true) so tick() alone moves the strings, or start it again (false) */
     pause(on = true) { paused = !!on; if (!paused) kick(); },
     strum,

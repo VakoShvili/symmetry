@@ -292,7 +292,7 @@
       b.type = 'button';
       b.setAttribute('role', 'radio');
       b.dataset.v = id;
-      b.addEventListener('click', () => pickLook(id, 0));
+      b.addEventListener('click', () => { if (window.__motifs) window.__motifs.choose(id); syncLook(); });
       look.appendChild(b);
       return b;
     });
@@ -301,11 +301,9 @@
       if (!d) return;
       e.preventDefault();
       const i = (MIDS.indexOf(stage.getAttribute('data-motif')) + d + MIDS.length) % MIDS.length;
-      pickLook(MIDS[i], d); lookBtns[i].focus();
+      lookBtns[i].click(); lookBtns[i].focus();
     });
   }
-  /** d: which way the platform turns (split-turn.js); 0: by where the tile sits, left or right of the current one */
-  function pickLook(id, d) { if (window.__motifs) window.__motifs.choose(id, d); syncLook(); }
   function syncLook() {
     const cur = stage.getAttribute('data-motif') || MIDS[0];
     lookBtns.forEach((b) => { const on = b.dataset.v === cur; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
