@@ -48,8 +48,9 @@
 
   // ---------- the words: the headline and the intro follow the treatment ----------
   /* Each motif's headline (named after its treatment) and intro are in index.html (<template data-copy>). With
-     the motif they leave and arrive again (motifs.css, [data-words]). Two choices, to compare (client review,
-     2026-12-22; string settings, "When the motif changes", or ?words= and ?wordsWhen=):
+     the motif they leave and arrive again (motifs.css, [data-words]). Two choices (client review, 2026-12-22),
+     set in DEFAULTS (split-strings.js) or with ?words= and ?wordsWhen= (their panel controls were removed once
+     the client had chosen):
        how   P.words      rise (the default, the client's pick: fade out upward, in from below) | wipe (a soft edge,
                           left to right, the way the sweep runs) | hard (the same, a hard edge)
                           | fade | focus (fade through a soft blur)

@@ -1,7 +1,7 @@
 /* Changing motif: how her drawn half gives way to another (Text, Silk, Shimmer). The photograph stays where
-   it is; only the motif changes. Two ways, to compare (client review, 2026-12-22), chosen in the string
-   settings ("When the motif changes", __strings.P.change) or with ?change=materials|revolve (Shimmer's way
-   out with ?shimmer=breeze|pixie):
+   it is; only the motif changes. Two ways (client review, 2026-12-22), set in __strings.P.change (DEFAULTS in
+   split-strings.js) or with ?change=materials|revolve (Shimmer's way out: P.shimmerChange, ?shimmer=pixie|breeze).
+   The panel's controls for these were removed once the client had chosen:
 
    materials  a sweep runs along every row from the cut to her outline, crown first, measured from her outline so
               every motif is passed at the same x at the same moment. The old motif leaves its own way as the
