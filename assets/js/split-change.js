@@ -33,12 +33,14 @@
   // ---------- the knobs ----------
   const STYLES = ['materials', 'revolve'];
   // materials, by the motif leaving: the sweep from the cut to her outline, ms; the gap the new motif keeps behind
-  // it, ms (more when the text comes in after the silk), so the two never overlap and the old one's vanishing
+  // it, ms (or by the pair, GAP_PAIR), so the two never overlap and the old one's vanishing
   // edge shows; and how long anything of the old one lingers once the sweep has passed (Shimmer's dust)
   // (Shimmer's by its way out: breeze or pixie dust)
   const SWEEP = { article: 1600, silk: 1500, shimmer: { breeze: 1500, pixie: 1500 } };
   const GAP = { article: 260, silk: 0, shimmer: { breeze: 550, pixie: 520 } };
-  const GAP_TO_TEXT = { silk: 160 };
+  // between a pair: none between the text and the silk, either way, as from the silk to the shimmer (client's
+  // request; the edge is shared, and hard, so they meet without overlapping)
+  const GAP_PAIR = { 'article>silk': 0, 'silk>article': 0 };
   const LINGER = { article: 0, silk: 0, shimmer: { breeze: 1400, pixie: 1800 } };
   const FEATHER = 0;       // px: the soft edge of the text's wipe; 0, a hard edge (client: the 22px fade distracted)
   const LAG = 0.45;        // how far down the screen the sweep has got before the last row starts: crown first
@@ -55,7 +57,7 @@
   const qsWay = (location.search.match(/[?&]shimmer=(breeze|pixie)\b/) || [])[1];
   if (qsWay && window.__strings) window.__strings.P.shimmerChange = qsWay;
   const style = () => { const v = window.__strings && window.__strings.P.change; return STYLES.includes(v) ? v : 'materials'; };
-  const shimmerWay = () => (window.__strings && window.__strings.P.shimmerChange === 'pixie' ? 'pixie' : 'breeze');
+  const shimmerWay = () => (window.__strings && window.__strings.P.shimmerChange === 'breeze' ? 'breeze' : 'pixie');
   const knob = (k, from, way) => (typeof k[from] === 'object' ? k[from][way] : k[from]);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
@@ -457,7 +459,7 @@
     if (glow) { glow = null; hide(c2d, false); }          // the last change's seeds give way to this one
     if (st === 'materials') {
       const from = sc.id in SWEEP ? sc.id : 'article', way = shimmerWay(), sw = knob(SWEEP, from, way);
-      const gap = toText && from in GAP_TO_TEXT ? GAP_TO_TEXT[from] : knob(GAP, from, way);
+      const pair = `${from}>${toText ? 'article' : id}`, gap = pair in GAP_PAIR ? GAP_PAIR[pair] : knob(GAP, from, way);
       let old;
       if (wasText) { const B = textBlock(rect); if (!B) return false; old = { text: true, B }; }
       else { if (!sc.motif.leave) return false; old = { motif: sc.motif, S: sc.S, t: sc.t, geo: sc.geo, P: sc.P }; }

@@ -50,10 +50,11 @@
   /* Each motif's headline (named after its treatment) and intro are in index.html (<template data-copy>). With
      the motif they leave and arrive again (motifs.css, [data-words]). Two choices, to compare (client review,
      2026-12-22; string settings, "When the motif changes", or ?words= and ?wordsWhen=):
-       how   P.words      wipe (a soft edge, left to right, the way the sweep runs) | hard (the same, a hard edge)
-                          | fade | focus (fade through a soft blur) | rise (fade out upward, in from below)
-       when  P.wordsWhen  after (the default: once the new motif is in, so the eye stays on the motif first)
-                          | with (paced with the sweep: out as the old motif goes, in as the new one comes)
+       how   P.words      rise (the default, the client's pick: fade out upward, in from below) | wipe (a soft edge,
+                          left to right, the way the sweep runs) | hard (the same, a hard edge)
+                          | fade | focus (fade through a soft blur)
+       when  P.wordsWhen  with (the default, the client's pick: paced with the sweep, out as the old motif goes,
+                          in as the new one comes) | after (once the new motif is in, so the eye stays on it first)
                           | now (at once, quickly: what they did first, ahead of the motif) */
   const head = document.querySelector('[data-head]'), cta = document.querySelector('[data-cta]');
   const titleEl = head && head.querySelector('.split__title'), introEl = cta && cta.querySelector('.split__intro');
@@ -63,7 +64,7 @@
     return ti && it ? { title: ti.innerHTML, intro: it.innerHTML } : null;
   };
   const calm = () => document.documentElement.classList.contains('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const LOOKS = ['wipe', 'hard', 'fade', 'focus', 'rise'], WHENS = ['after', 'with', 'now'];
+  const LOOKS = ['rise', 'wipe', 'hard', 'fade', 'focus'], WHENS = ['with', 'after', 'now'];   // the first is the default
   const qsOpt = (k, list) => { const m = location.search.match(new RegExp(`[?&]${k}=([a-z]+)`)); return m && list.includes(m[1]) ? m[1] : null; };
   const QS = { words: qsOpt('words', LOOKS), wordsWhen: qsOpt('wordsWhen', WHENS) };
   const opt = (k, list) => { const P = window.__strings && window.__strings.P, v = P && P[k]; return list.includes(v) ? v : QS[k] || list[0]; };
