@@ -28,7 +28,7 @@ Below the hero, `index.html` has only the treatments list and the footer (the Ap
 - The client chose to publish it as a demo **with the trial Reckless font included** (2026-12-17). `assets/raw/` is git-ignored (256 MB of source photos and model outputs).
 - Push to `main` to update the site.
 - `README.md` (2026-12-19) has the about-me, YouTube link (@vako.shvili), contact (issues, vako@vakoshvili.com), credits and a note that Reckless is a paid font that needs a licence. Keep its font section in step if the way Reckless is shipped changes.
-- `LICENSE` is MIT for the code (2026-12-19), copyright Vako Shvili. The README's Licence section asks for a credit and excludes the fonts (own licences) and Vako's portrait (`assets/img/vako-*.webp`). The AI-generated figure is covered by MIT.
+- `LICENSE` is CC BY 4.0 (2026-12-22, was MIT from 2026-12-19; copies taken under MIT stay MIT), copyright Vako Shvili. The README's Licence section excludes the fonts (own licences) and Vako's portrait (`assets/img/vako-*.webp`). The AI-generated figure is covered by CC BY 4.0.
 - Commits in this repo use the GitHub noreply address (set in the repo's git config, 2026-12-19); the 25 commits before that carry the personal Gmail address.
 
 ## Run it
@@ -195,7 +195,7 @@ If the photo is ever replaced with one framed differently, the shape's fractions
 
 ## The photo pipeline
 
-- **Current figure (2026-12-17, later):** `assets/raw/take-4.png`, a single-pass Gemini nano-banana-3 re-render with native alpha (the client picked it). `swap.py` saved it as `assets/raw/cut_full.png`, the source of `figure-*.webp`. It is AI-generated, so the figure is under the MIT licence; only the portrait (`vako-*.webp`) is excluded (2026-12-19). `SHAPE` was refitted to it, and the crop then moved 10px (at 1440) further into her (`data-crop` 0.5481). The previous figure is in `assets/raw/backup-v3/`. `split.js` honours an optional `data-shape` attribute for preview pages.
+- **Current figure (2026-12-17, later):** `assets/raw/take-4.png`, a single-pass Gemini nano-banana-3 re-render with native alpha (the client picked it). `swap.py` saved it as `assets/raw/cut_full.png`, the source of `figure-*.webp`. It is AI-generated, so the figure is under the repo's licence (CC BY 4.0); only the portrait (`vako-*.webp`) is excluded (2026-12-19). `SHAPE` was refitted to it, and the crop then moved 10px (at 1440) further into her (`data-crop` 0.5481). The previous figure is in `assets/raw/backup-v3/`. `split.js` honours an optional `data-shape` attribute for preview pages.
 - **Previous figure:** `assets/raw/u_gpt-image-2.6-flare_a.png`, 2336×3504 with a real alpha channel, made by OpenAI `gpt-image-2.6-flare` (images/edits, `background: transparent`, quality high) from `w_nb3_1.png`. Take B is beside it. The client asked for the model itself to return transparency, with no cutout of our own. Gemini nano-banana-3 does return alpha when the prompt asks for it; `gpt-image-2` refuses transparency; `gpt-image-2.6-sunburst` leaves a grey haze round the hair. The API caps output at about 8.3 MP (long edge ≤ 3840). `SHAPE` and `data-crop` were remapped to it (x_new = 1.148·x_old − 0.115, h + 0.004). The previous figure and contour are in `assets/raw/backup-v2/`.
 - **Source of the earlier figures:** `assets/raw/user_ref.jpg`, the photo the client supplied (not used by the current figure).
 - **Background removal:** Nano Banana 3 (`gemini-nano-banana-3`) re-rendered the photo on pure white (`assets/raw/w_nb3_1.png`; `w_nb3_2.png` is an alternative).

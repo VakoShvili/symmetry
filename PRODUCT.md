@@ -38,6 +38,6 @@ Quiet, warm, unhurried. Medical credibility without clinical coldness; no promis
 
 ## Constraints
 
-- The hero figure is `assets/raw/take-4.png` (saved by `swap.py` as `assets/raw/cut_full.png`, from which the `figure-*.webp` files are exported): a single-pass Gemini Nano Banana 3 render with native transparency. It is AI-generated, so it is released with the code under MIT (2026-12-19). `user_ref.jpg` and `w_nb3_1.png` belong to earlier figures and are not used.
+- The hero figure is `assets/raw/take-4.png` (saved by `swap.py` as `assets/raw/cut_full.png`, from which the `figure-*.webp` files are exported): a single-pass Gemini Nano Banana 3 render with native transparency. It is AI-generated, so it is released with the code under CC BY 4.0 (since 2026-12-22). `user_ref.jpg` and `w_nb3_1.png` belong to earlier figures and are not used.
 - To swap the image, run `python3 scripts/swap.py <image>` from the project root. It takes a green-screen photo or a transparent PNG, and the text re-traces the new outline automatically. Tested with a side profile and a front pose with arms at her sides.
 - Demo content (names, address, copy) is fictional and must be replaced.

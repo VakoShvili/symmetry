@@ -42,9 +42,7 @@ The font file in this repo (`assets/fonts/reckless-vf-latin.woff2`) is a trial v
 
 ## Licence
 
-The code (HTML, CSS, JavaScript and the Python scripts) is released under the [MIT License](LICENSE). You're free to use it, change it and use it in commercial work, as long as you keep the copyright notice and licence text with the code.
-
-If you use it in a project, a credit to **Vako Shvili** with a link to this repo or my [YouTube channel](https://www.youtube.com/@vako.shvili) would be much appreciated.
+This project (the HTML, CSS, JavaScript, Python scripts and the AI-generated figure) is released under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in [LICENSE](LICENSE). You're free to share it, change it and use it in commercial work, as long as you give credit to **Vako Shvili**, link to the licence and say if you made changes. A link to this repo or my [YouTube channel](https://www.youtube.com/@vako.shvili) makes a good credit.
 
 The licence doesn't cover:
 
