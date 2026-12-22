@@ -126,7 +126,7 @@
   /** the top of her head for the line motifs: from just below her hair at the cut, rounding out to her outline */
   const CROWN = { drop: 0, depth: 0.05 };
   list.silk = {
-    name: 'Ali & Nino',
+    name: 'Lines',
     service: 'Body contouring',   // the threads trace her contours
     idle: true,
     icon: '<path d="M2.5 6.2c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0M2.5 10c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0M2.5 13.8c3-2.2 5 2.2 7.5 0s4.5-2.2 7.5 0"/>',
