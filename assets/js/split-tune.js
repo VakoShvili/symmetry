@@ -34,6 +34,19 @@
     free: svg('<path d="M2.5 10c1.9-4 3.1-4 5 0s3.1 4 5 0 3.1-4 5 0"/>', 20),
     strum: svg('<path d="M3 5.5h14M3 10c2.3-2.4 4.7 2.4 7 0s4.7-2.4 7 0M3 14.5h14"/>', 20),
     // when the motif changes (split-change.js): each its own way (a line scattering into dust), revolve (a band round her);
+    // Shimmer's way out: a breeze, a puff of pixie dust; how the headline and intro change, and when (motif-switcher.js)
+    materials: svg('<path d="M3 15.5h6.5"/><circle cx="12" cy="15" r="0.8" fill="currentColor" stroke="none"/><circle cx="14.6" cy="12.6" r="0.7" fill="currentColor" stroke="none"/><circle cx="16.2" cy="9.4" r="0.6" fill="currentColor" stroke="none"/><circle cx="17.6" cy="6" r="0.5" fill="currentColor" stroke="none"/><circle cx="13.2" cy="9" r="0.5" fill="currentColor" stroke="none"/>', 20),
+    revolve: svg('<ellipse cx="10" cy="10" rx="7" ry="3"/><path d="M10 3v14" opacity=".5"/><path d="M14.2 12.3l2.2-.5-.4 2.2"/>', 20),
+    breeze: svg('<path d="M3 15c3.5-1 6.5-3 9-6" opacity=".5"/><circle cx="12.6" cy="8.6" r="0.7" fill="currentColor" stroke="none"/><circle cx="14.6" cy="6.8" r="0.6" fill="currentColor" stroke="none"/><circle cx="16.4" cy="5" r="0.5" fill="currentColor" stroke="none"/><circle cx="15.6" cy="8.8" r="0.5" fill="currentColor" stroke="none"/>', 20),
+    pixie: svg('<path d="M3 15.5c2.2-.4 3.6-1.6 4.6-3.2"/><circle cx="10" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="12.6" cy="8.4" r="0.6" fill="currentColor" stroke="none"/><circle cx="11.6" cy="12.6" r="0.5" fill="currentColor" stroke="none"/><circle cx="14.6" cy="10.6" r="0.55" fill="currentColor" stroke="none"/><circle cx="15.6" cy="6.6" r="0.7" fill="currentColor" stroke="none"/><circle cx="17.2" cy="9" r="0.45" fill="currentColor" stroke="none"/>', 20),
+    wipe: svg('<path d="M11 5.5h6M11 10h6M11 14.5h3"/><path d="M3 5.5h6M3 10h6M3 14.5h6" opacity=".35" stroke-dasharray="1 2"/>', 20),
+    hard: svg('<path d="M11 5.5h6M11 10h6M11 14.5h3"/><path d="M9 3v14"/>', 20),
+    fade: svg('<path d="M3 5.5h14M3 10h14M3 14.5h9" opacity=".4"/>', 20),
+    focus: svg('<path d="M3 5.5h14M3 10h14M3 14.5h9" stroke-width="3.2" opacity=".18"/><path d="M3 5.5h14M3 10h14M3 14.5h9" opacity=".6"/>', 20),
+    rise: svg('<path d="M3 8h8.5M3 12.5h8.5"/><path d="M15.5 16V4.5M13 7l2.5-2.5L18 7"/>', 20),
+    after: svg('<circle cx="5.2" cy="10" r="2.4"/><path d="M9.2 10h2.4"/><path d="M14 6.5h3.5M14 10h3.5M14 13.5h2.5"/>', 20),
+    with: svg('<path d="M3 7h13M3 13h13"/><path d="M14 4.6 16.4 7 14 9.4M14 10.6l2.4 2.4-2.4 2.4"/>', 20),
+    now: svg('<path d="M11.2 2.5 5 11h4.6L8.4 17.5 15 8.8h-4.6z"/>', 20),
     speaker: svg('<path class="snd__body" d="M3.5 7.75h2.9L10 4.6v10.8l-3.6-3.15H3.5z"/><path class="snd__wave" d="M12.9 7.4a3.7 3.7 0 0 1 0 5.2"/><path class="snd__wave" d="M15.1 5.2a6.8 6.8 0 0 1 0 9.6"/><path class="snd__x" d="M13 8.2l3.6 3.6m0-3.6L13 11.8"/>', 20),
     close: svg('<path d="M1.5 1.5l7 7m0-7l-7 7"/>', 10),
   };
@@ -49,6 +62,10 @@
     // how one motif gives way to another (split-change.js): two ways, for the client to compare
     ['When the motif changes', [
       { k: 'change', basic: true, small: true, tiles: [['materials', 'Its own way'], ['revolve', 'Revolve']] },
+      { k: 'shimmerChange', basic: true, small: true, label: 'Shimmer leaves as', tiles: [['breeze', 'Breeze'], ['pixie', 'Pixie dust']] },
+      { k: 'words', basic: true, small: true, cols: 3, label: 'The headline and intro change by',
+        tiles: [['wipe', 'Wipe'], ['hard', 'Hard wipe'], ['fade', 'Fade'], ['focus', 'Soft focus'], ['rise', 'Rise']] },
+      { k: 'wordsWhen', basic: true, small: true, label: 'They change', tiles: [['after', 'After the motif'], ['with', 'With the sweep'], ['now', 'At once']] },
     ]],
     ['How your cursor meets the strings', [
       { k: 'mode', basic: true, tiles: [['push', 'Brush', 'A soft field pushes the lines'], ['pluck', 'Pluck', 'Catch a line and let it slip']] },
@@ -153,7 +170,7 @@
   function tiles(c) {
     const wrap = el('div', 'tiles' + (c.small ? ' tiles--sm' : ''));
     wrap.setAttribute('role', 'radiogroup');
-    wrap.style.setProperty('--n', c.tiles.length);
+    wrap.style.setProperty('--n', c.cols || c.tiles.length);
     const btns = c.tiles.map(([v, name, sub]) => {
       const b = el('button', 'tile', (I[v] || '') + `<span class="tile__text"><span class="tile__name">${name}</span>${sub ? `<span class="tile__note">${sub}</span>` : ''}</span>`);
       b.type = 'button';
@@ -264,7 +281,8 @@
       r.row.hidden = (view === 'basic' && !c.basic)
         || (c.mode && c.mode !== P.mode)
         || (c.when === 'scroll' && !scroll)
-        || (c.k === 'tilt' && api.textual === false);   // letter tilt is for the text; the drawn motifs have no letters
+        || (c.k === 'tilt' && api.textual === false)    // letter tilt is for the text; the drawn motifs have no letters
+        || (c.k === 'shimmerChange' && P.change !== 'materials');   // Shimmer's own way out is only for 'its own way'
     });
     groups.querySelectorAll('.tune__sec:not(.tune__look)').forEach((sec) => {
       sec.hidden = (sec.dataset.when === 'cursor' && !cursor) || ![...sec.children].some((e) => e.tagName !== 'H3' && !e.hidden);

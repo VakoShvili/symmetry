@@ -48,8 +48,13 @@
 
   // ---------- the words: the headline and the intro follow the treatment ----------
   /* Each motif's headline (named after its treatment) and intro are in index.html (<template data-copy>). With
-     the motif they are wiped away and wiped on by a soft edge, left to right, the way the sweep runs through her
-     (motifs.css, [data-words]). */
+     the motif they leave and arrive again (motifs.css, [data-words]). Two choices, to compare (client review,
+     2026-12-22; string settings, "When the motif changes", or ?words= and ?wordsWhen=):
+       how   P.words      wipe (a soft edge, left to right, the way the sweep runs) | hard (the same, a hard edge)
+                          | fade | focus (fade through a soft blur) | rise (fade out upward, in from below)
+       when  P.wordsWhen  after (the default: once the new motif is in, so the eye stays on the motif first)
+                          | with (paced with the sweep: out as the old motif goes, in as the new one comes)
+                          | now (at once, quickly: what they did first, ahead of the motif) */
   const head = document.querySelector('[data-head]'), cta = document.querySelector('[data-cta]');
   const titleEl = head && head.querySelector('.split__title'), introEl = cta && cta.querySelector('.split__intro');
   const copyOf = (id) => {
@@ -58,23 +63,60 @@
     return ti && it ? { title: ti.innerHTML, intro: it.innerHTML } : null;
   };
   const calm = () => document.documentElement.classList.contains('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const OUT_MS = 520, IN_MS = 820;   // as long as the wipes in motifs.css
-  let shown = 'article', wordsT = 0;
-  const mark = (v) => [head, cta].forEach((e) => { if (v) e.setAttribute('data-words', v); else e.removeAttribute('data-words'); });
+  const LOOKS = ['wipe', 'hard', 'fade', 'focus', 'rise'], WHENS = ['after', 'with', 'now'];
+  const qsOpt = (k, list) => { const m = location.search.match(new RegExp(`[?&]${k}=([a-z]+)`)); return m && list.includes(m[1]) ? m[1] : null; };
+  const QS = { words: qsOpt('words', LOOKS), wordsWhen: qsOpt('wordsWhen', WHENS) };
+  const opt = (k, list) => { const P = window.__strings && window.__strings.P, v = P && P[k]; return list.includes(v) ? v : QS[k] || list[0]; };
+  if (window.__strings) Object.keys(QS).forEach((k) => { if (QS[k]) window.__strings.P[k] = QS[k]; });
+  const LAG = 90;   // ms: the intro follows the headline (--words-lag in motifs.css)
+  let shown = 'article', timers = [], waiting = null;
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
+  function clear() {
+    timers.forEach(clearTimeout); timers = [];
+    if (waiting) { root.removeEventListener('change:in', waiting); waiting = null; }
+  }
+  // (the timing goes on the headline and intro themselves: split.js rewrites the style of their boxes at each layout)
+  const mark = (v, ms, look) => {
+    [titleEl, introEl].forEach((e) => { if (v) e.style.setProperty('--words-dur', ms + 'ms'); });
+    if (v) introEl.style.setProperty('--words-lag', LAG + 'ms');
+    [head, cta].forEach((e) => {
+      if (!v) { e.removeAttribute('data-words'); e.removeAttribute('data-words-look'); return; }
+      e.setAttribute('data-words-look', look);
+      e.setAttribute('data-words', v);
+    });
+  };
   function put(c) { titleEl.innerHTML = c.title; introEl.innerHTML = c.intro; }
   function words(id, animate) {
     const c = copyOf(id);
     if (!c || !titleEl || !introEl || id === shown) return;
-    clearTimeout(wordsT);
+    clear();
     shown = id;
     if (!animate || calm()) { put(c); mark(null); return; }
-    // wiped away, then the new words wiped on
-    mark(null); void head.offsetWidth; mark('out');
-    wordsT = setTimeout(() => {
-      put(c);
-      mark(null); void head.offsetWidth; mark('in');
-      wordsT = setTimeout(() => mark(null), IN_MS);
-    }, OUT_MS);
+    const C = window.SplitChange, T = C && C.busy && C.timing ? C.timing() : null;
+    const look = opt('words', LOOKS), when = T ? opt('wordsWhen', WHENS) : 'now';
+    // how long they take to leave, the pause while they are gone, and how long they take to arrive (ms)
+    let out = 520, pause = 0, inn = 820;
+    if (when === 'with') {
+      out = Math.min(1000, Math.max(500, T.gone * 0.5));
+      inn = Math.min(1200, Math.max(700, T.gone * 0.6));
+      pause = Math.max(140, T.in - out - inn);    // in, as the new motif finishes coming in
+    } else if (when === 'after') { out = 620; pause = 100; inn = 1000; }
+    const run = () => {
+      mark(null); void head.offsetWidth; mark('out', out, look);
+      later(() => {
+        put(c);
+        mark(null); void head.offsetWidth; mark('in', inn, look);
+        later(() => mark(null), inn + LAG);
+      }, out + LAG + pause);
+    };
+    if (when !== 'after') { run(); return; }
+    // after: they stay as they are until the new motif is in (split-change.js tells), a little after
+    const go = () => { if (waiting) { root.removeEventListener('change:in', waiting); waiting = null; } clear(); later(run, 160); };
+    waiting = (e) => { if (!e.detail || e.detail.id === id) go(); };
+    root.addEventListener('change:in', waiting);
+    // in case it never says: once no change is playing
+    const guard = () => (window.SplitChange && window.SplitChange.busy ? later(guard, 400) : go());
+    later(guard, T.in + 600);
   }
   // the words of the motif the page opens on (the page's own are the text's)
   words(current, false);

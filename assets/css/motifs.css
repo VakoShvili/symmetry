@@ -59,21 +59,49 @@
 /* materials: the new text comes in on the change's canvas; the page's lines show once it has settled */
 .split[data-changing="materials"][data-motif-kind="text"] .split__text > .ln { visibility: hidden; }
 
-/* ---------- the words follow the treatment (motif-switcher.js): wiped away and on by a soft edge, left to right ---------- */
-/* a gradient mask wider than the text slides across it: leaving, the clear part grows from the left; arriving,
-   the opaque part does. The edge is about a quarter of the block wide */
+/* ---------- the words follow the treatment (motif-switcher.js): they leave, then arrive, one of five ways ----------
+   [data-words] is out or in; [data-words-look] says how; --words-dur and --words-lag (the intro after the headline)
+   come from motif-switcher.js, timed against the motif's change */
 @media (prefers-reduced-motion: no-preference) {
-  [data-words] .split__title, [data-words] .split__intro {
-    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 260% 100%; mask-size: 260% 100%;
+  [data-words] .split__title, [data-words] .split__intro { animation-duration: var(--words-dur, .7s); animation-fill-mode: both; }
+  [data-words] .split__intro { animation-delay: var(--words-lag, 90ms); }
+  [data-words="out"] .split__title, [data-words="out"] .split__intro { animation-timing-function: cubic-bezier(.55, 0, .85, .45); }
+  [data-words="in"] .split__title, [data-words="in"] .split__intro { animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+
+  /* wipe and hard wipe: a gradient mask wider than the text slides across it, left to right. Leaving, the clear
+     part grows from the left; arriving, the opaque part does. Wipe's edge is about a quarter of the block wide;
+     hard wipe's has none */
+  [data-words-look="wipe"] :is(.split__title, .split__intro), [data-words-look="hard"] :is(.split__title, .split__intro) {
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: 260% 100%; mask-size: 260% 100%; animation-name: words-wipe;
   }
-  [data-words="out"] .split__title, [data-words="out"] .split__intro {
+  [data-words="out"][data-words-look="wipe"] :is(.split__title, .split__intro) {
     -webkit-mask-image: linear-gradient(90deg, transparent 50%, #000 60%); mask-image: linear-gradient(90deg, transparent 50%, #000 60%);
-    animation: words-wipe .44s cubic-bezier(.55, 0, .85, .45) both;
   }
-  [data-words="in"] .split__title, [data-words="in"] .split__intro {
+  [data-words="in"][data-words-look="wipe"] :is(.split__title, .split__intro) {
     -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 50%); mask-image: linear-gradient(90deg, #000 40%, transparent 50%);
-    animation: words-wipe .7s cubic-bezier(.2, .6, .3, 1) both;
   }
-  [data-words] .split__intro { animation-delay: .08s; }
+  /* hard: at 200% the edge, at its middle, runs exactly from the text's left side to its right */
+  [data-words-look="hard"] :is(.split__title, .split__intro) { -webkit-mask-size: 200% 100%; mask-size: 200% 100%; }
+  [data-words="out"][data-words-look="hard"] :is(.split__title, .split__intro) {
+    -webkit-mask-image: linear-gradient(90deg, transparent 50%, #000 50%); mask-image: linear-gradient(90deg, transparent 50%, #000 50%);
+  }
+  [data-words="in"][data-words-look="hard"] :is(.split__title, .split__intro) {
+    -webkit-mask-image: linear-gradient(90deg, #000 50%, transparent 50%); mask-image: linear-gradient(90deg, #000 50%, transparent 50%);
+  }
+  /* fade */
+  [data-words="out"][data-words-look="fade"] :is(.split__title, .split__intro) { animation-name: words-fade-out; }
+  [data-words="in"][data-words-look="fade"] :is(.split__title, .split__intro) { animation-name: words-fade-in; }
+  /* soft focus: fades through a blur */
+  [data-words="out"][data-words-look="focus"] :is(.split__title, .split__intro) { animation-name: words-blur-out; }
+  [data-words="in"][data-words-look="focus"] :is(.split__title, .split__intro) { animation-name: words-blur-in; }
+  /* rise: fades out upward, in from below */
+  [data-words="out"][data-words-look="rise"] :is(.split__title, .split__intro) { animation-name: words-rise-out; }
+  [data-words="in"][data-words-look="rise"] :is(.split__title, .split__intro) { animation-name: words-rise-in; }
 }
 @keyframes words-wipe { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+@keyframes words-fade-out { to { opacity: 0; } }
+@keyframes words-fade-in { from { opacity: 0; } }
+@keyframes words-blur-out { to { opacity: 0; filter: blur(10px); } }
+@keyframes words-blur-in { from { opacity: 0; filter: blur(10px); } }
+@keyframes words-rise-out { to { opacity: 0; transform: translateY(-.3em); } }
+@keyframes words-rise-in { from { opacity: 0; transform: translateY(.45em); } }

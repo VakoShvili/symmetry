@@ -123,34 +123,43 @@ The left button shows the previous one (its motif's icon in a glass circle, then
 - "Laser & light, / in good time." · "Pigment, redness and texture, treated with light chosen for your skin and the season, best begun in winter."
 - Second lines are kept short so the headline holds two lines down to 1100px. "Wear your years beautifully." and the general intro ("Medical skin care, considered injectables and body treatments…") were replaced.
 
-With the motif, `motif-switcher.js` (`words()`) wipes them away and on with a soft edge, left to right, the way the sweep runs: a gradient mask slides across (`[data-words]`, `words-wipe` in `motifs.css`). A word-by-word fold was tried first and dropped. When stacked above her, `split.js` (`lockCopyHeights`) gives them the height of their longest version, so the figure doesn't move. Reduced motion and `?still` swap them at once.
+With the motif, `motif-switcher.js` (`words()`) takes them away and brings the new ones on (`[data-words]` and `[data-words-look]` in `motifs.css`). A word-by-word fold was tried first and dropped. Changing them quickly, at once, drew the eye away from the motif's change (client, 2026-12-22), so there are two choices to compare in the panel, under **When the motif changes** (`P.words`, `P.wordsWhen` in `split-strings.js`, or `?words=` and `?wordsWhen=`):
+- **how** (`P.words`): **Wipe** (a soft-edged gradient mask slides across, left to right, the way the sweep runs; the default), **Hard wipe** (the same with no soft edge), **Fade**, **Soft focus** (fades through a blur) and **Rise** (out upward, in from below);
+- **when** (`P.wordsWhen`): **After the motif** (the default: they stay until the new motif is in, which `split-change.js` announces with a `change:in` event on the hero, then go in about 1.7 s), **With the sweep** (paced by `SplitChange.timing()`: out as the old motif goes, in as the new one finishes coming in) and **At once** (the first version: 0.5 s out, 0.8 s in, ahead of the motif). Without a change playing (the plain fade) they go at once.
+- The timing sits on the headline and intro themselves (`--words-dur`, `--words-lag`), as `split.js` rewrites the style of their boxes at each layout.
+
+When stacked above her, `split.js` (`lockCopyHeights`) gives them the height of their longest version, so the figure doesn't move. Reduced motion and `?still` swap them at once.
 
 **Changing motif** (`assets/js/split-change.js`): the photo never moves; only the motif changes. Tried and dropped on 2026-12-22:
 - a photo turntable (the turning photo looked odd);
 - Strum;
 - for the text: falling letters, writing-in, Drift and Fold;
-- for Shimmer: Dandelion seeds and swaying ("no dandelion shapes or leaning"), and Pixie dust.
+- for Shimmer: Dandelion seeds and swaying ("no dandelion shapes or leaning"). Pixie dust was dropped, then brought back as a choice (the client is undecided), without its star-shaped glints ("no oversized cross shapes").
 
 Two ways to compare, under **When the motif changes** in the panel (`P.change` in `split-strings.js`, or `?change=`):
 - **Its own way** (`materials`, the default): a sweep runs along every row from the cut to her outline, crown first. The old motif leaves its own way as the sweep passes, and **the new one follows a gap behind, so the two never overlap** (client: the Silk to Shimmer change is the model). The sweep is measured from her outline (`field()`), so every motif is passed at the same x at the same moment. Measuring it against each motif's own row length let Silk's shorter crown rows run into the text: the overlap the client spotted.
   - **Silk**: each thread shrinks along its own path towards her outline.
-  - **Shimmer**, **Breeze**: the specks let go and drift straight up and to the right as plain dust, fast (1.5 s sweep, about 1 s each in the air), fading. A 550 ms gap shows its vanishing edge before the next motif. Anything still in the air fades as the new motif comes near it (`roomFor`).
-  - **Text**, **reveal wipe** (as GSAP's mask reveals): each line is wiped away from the cut by a soft edge (`FEATHER` 22px) running with the sweep, and wiped on behind it when the text arrives. It is drawn line by line on a layer of its own, with the edge cut by a gradient (`wipeText`).
+  - **Shimmer**, two ways, chosen under **Shimmer leaves as** (`P.shimmerChange`, or `?shimmer=breeze|pixie`):
+    - **Breeze** (default): the specks let go and drift straight up and to the right as plain dust, fast (1.5 s sweep, about 1 s each in the air), fading. A 550 ms gap shows its vanishing edge before the next motif.
+    - **Pixie dust**: a puff blown off a palm streams away to the right, fast, then slowing, swirling as it spreads, its gold glitter flickering as round specks (no star crosses).
+    - Anything still in the air fades as the new motif comes near it (`roomFor`).
+  - **Text**, **reveal wipe** (as GSAP's mask reveals): each line is wiped away from the cut by a hard edge running with the sweep, and wiped on behind it when the text arrives. It is drawn line by line on a layer of its own (`wipeText`). A 22px soft edge (`FEATHER`) was dropped: the fade on the letters distracted (client, 2026-12-22); `FEATHER` above 0 brings it back.
   - A canvas motif arriving is revealed on the page (`__strings.revealWith(fn)`); new text is drawn on the change's canvas until it is whole.
   - The way out is drawn on a 2D canvas over the hero, from the old motif's own strings (`leave(c, S, env)` in `split-motifs.js`, with `env.q(s)`, `env.since(s, u)`, `env.room(x, y)`) or from a picture of the text.
 - **Revolve**: each row is a band round her from the cut to her outline. The old motif rolls round her side out of sight, and the new one comes round from behind the cut (WebGL, pictures of both motifs).
 
 While a change plays, `[data-changing]` on the hero says which: the strings can't be played and the sound switch hides. Picks during a change wait, and only the last one plays; a pick while Shimmer's dust is still floating starts at once and clears it. Falls back to the plain fade with reduced motion, without WebGL, with the hero off screen, or before the text's picture is ready. `?still` and `?edit` never animate a change.
 - **Knobs** (top of `split-change.js`), by the motif leaving:
-  - `SWEEP` (Text 1600 ms, Silk 1500, Shimmer 1500);
-  - `GAP` (Text 260, Silk 0, Shimmer 550; `GAP_TO_TEXT` Silk 160);
-  - `LINGER` (Shimmer 1400);
-  - `FEATHER`, `LAG` 0.45 (crown first) and `REV` for Revolve.
-  - The breeze's speed and direction are in Shimmer's `leave()`.
+  - `SWEEP` (Text 1600 ms, Silk 1500, Shimmer 1500 either way);
+  - `GAP` (Text 260, Silk 0, Shimmer 550 for Breeze, 520 for Pixie dust; `GAP_TO_TEXT` Silk 160);
+  - `LINGER` (Shimmer 1400 for Breeze, 1800 for Pixie dust);
+  - `LAG` 0.45 (crown first) and `REV` for Revolve.
+  - `FEATHER` 0 (the text wipe's hard edge).
+  - The breeze's and the pixie dust's speed and direction are in Shimmer's `leave()`.
 - **Text picture**: an SVG of the measured glyph positions with Reckless embedded as a data URL, made at idle after each layout.
 - **Tests:**
   - `__change.hold(ms)` and `resume()` stop a change (or the floating dust) at a moment; play a change with `__motifs.choose(id, dir)` and hold it at once;
-  - the words' wipe can be held by setting `data-words="in"` on `[data-head]` and `[data-cta]` and pausing its animations;
+  - the words can be held by setting `data-words="out|in"` and `data-words-look` on `[data-head]` and `[data-cta]` and pausing the animations of `.split__title` and `.split__intro`; a held change also holds "After the motif" (it waits for `change:in`);
   - `__change.disable()` forces the fallback.
   - A hidden in-app browser runs about 1 frame a second, so judge timing only with the pane in view.
 

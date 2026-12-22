@@ -353,16 +353,22 @@
       }
       c.restore();
     },
-    /** Its way out, on a breeze: as the sweep passes each speck, it lets go and drifts away, up and to the right,
-        quickly, as dust, fading as it goes: no seeds, no swaying (client's requests). The rest stay put until the
-        sweep reaches them. Anything still in the air fades as the new motif comes near it (env.room), so the two
-        never overlap. */
+    /** Its way out, as the sweep passes each speck (env.style, P.shimmerChange):
+        breeze  each speck lets go and drifts away, up and to the right, quickly, as dust, fading as it goes:
+                no seeds, no swaying (client's requests);
+        pixie   dust blown off a palm: a puff that streams away to the right, fast at first, then slowing,
+                swirling and spreading, while the glitter in it flickers: round specks only, no star crosses
+                (client's request).
+        The rest stay put until the sweep reaches them. Anything still in the air fades as the new motif comes
+        near it (env.room), so the two never overlap. */
     leave(c, S, env) {
       const NB = 8, dots = Array.from({ length: NB * ALPHA.length }, () => new Path2D());
-      const room = env.room || (() => 1), W = -0.55;   // the breeze: up and to the right, about 32° above level
+      const gold = Array.from({ length: 4 }, () => new Path2D());
+      const pixie = env.style === 'pixie', room = env.room || (() => 1);
+      const W = pixie ? -0.22 : -0.55;   // the breeze (a breath, for pixie dust): up and to the right
       const dot = (d, x, y, r) => { if (r < 0.75) d.rect(x - r, y - r, 2 * r, 2 * r); else { d.moveTo(x + r, y); d.arc(x, y, r, 0, TAU); } };
       for (const s of S) {
-        if (!env.near(s, 220)) continue;
+        if (!env.near(s, pixie ? 260 : 220)) continue;
         const m = s.m;
         for (let k = 0; k < m.xs.length; k++) {
           const hx = m.xs[k] + m.ox[k], hy = s.base + m.ys[k] + m.oy[k], b = m.ks[k];
@@ -373,19 +379,36 @@
             continue;
           }
           const h1 = hash(k, s.i), h2 = hash(s.i, k), h3 = hash(k + 7, s.i), h4 = hash(k, s.i + 11);
-          const life = 0.7 + 0.6 * h1;
+          const life = pixie ? 0.8 + 1.0 * h1 : 0.7 + 0.6 * h1;
           if (tau >= life) continue;
-          // it lets go, and the breeze takes it, straight, faster as it rises
-          const lift = smooth(0, 0.3, tau), ang = W + (h2 - 0.5) * 0.3;
-          const dist = ((34 + 60 * h3) * tau + 0.5 * (40 + 70 * h4) * tau * tau) * lift;
-          const x = hx + Math.cos(ang) * dist, y = hy + Math.sin(ang) * dist - 12 * tau * lift;
-          const fade = (1 - smooth(life * 0.35, life, tau)) * room(x, y);
+          let x, y;
+          if (pixie) {
+            // blown: fast, then slowing in the air, swirling as it spreads, and drifting up
+            const kd = 2.6, ex = 1 - Math.exp(-kd * tau), v0 = 110 + 190 * h3, ang = W + (h2 - 0.5) * 0.9;
+            const dist = (v0 / kd) * ex, swirl = (6 + 20 * h4) * ex * Math.sin(5.5 * tau + TAU * h1);
+            x = hx + Math.cos(ang) * dist - Math.sin(ang) * swirl;
+            y = hy + Math.sin(ang) * dist + Math.cos(ang) * swirl - 18 * tau;
+          } else {
+            // it lets go, and the breeze takes it, straight, faster as it rises
+            const lift = smooth(0, 0.3, tau), ang = W + (h2 - 0.5) * 0.3;
+            const dist = ((34 + 60 * h3) * tau + 0.5 * (40 + 70 * h4) * tau * tau) * lift;
+            x = hx + Math.cos(ang) * dist;
+            y = hy + Math.sin(ang) * dist - 12 * tau * lift;
+          }
+          const fade = (1 - smooth(life * (pixie ? 0.3 : 0.35), life, tau)) * room(x, y);
           if (fade <= 0.01) continue;
           const shrink = 1 - 0.35 * (tau / life);
+          if (pixie) {
+            // the glitter flickers as it turns in the air: a glint is a warm round speck, never a star
+            const tw = 0.5 + 0.5 * Math.sin(19 * tau + TAU * h2);
+            if (b === 255) { dot(gold[Math.min(3, Math.floor(fade * (0.3 + 0.7 * tw) * 4))], x, y, 0.55 + 0.35 * tw); continue; }
+            if (h4 < 0.12) { dot(gold[Math.min(3, Math.floor(fade * (0.4 + 0.6 * tw) * 4))], x, y, Math.max(0.5, m.rs[k] * shrink)); continue; }
+          }
           dot(dots[(b === 255 ? ALPHA.length - 1 : b) * NB + Math.min(NB - 1, Math.floor(fade * NB))], x, y, (b === 255 ? 0.7 : m.rs[k]) * shrink);
         }
       }
       dots.forEach((d, i) => { c.fillStyle = `rgba(62,47,36,${(ALPHA[Math.floor(i / NB)] * (((i % NB) + 1) / NB)).toFixed(3)})`; c.fill(d); });
+      gold.forEach((d, i) => { c.fillStyle = `rgba(176,136,76,${(0.9 * (i + 1) / 4).toFixed(3)})`; c.fill(d); });
     },
   };
 
