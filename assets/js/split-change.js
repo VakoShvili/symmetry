@@ -38,9 +38,9 @@
   // (Shimmer's by its way out: breeze or pixie dust)
   const SWEEP = { article: 1600, silk: 1500, shimmer: { breeze: 1500, pixie: 1500 } };
   const GAP = { article: 260, silk: 0, shimmer: { breeze: 550, pixie: 520 } };
-  // between a pair: none between the text and the silk, either way, as from the silk to the shimmer (client's
-  // request; the edge is shared, and hard, so they meet without overlapping)
-  const GAP_PAIR = { 'article>silk': 0, 'silk>article': 0 };
+  // between a pair: a small one between the text and the silk, either way (client: none at first, then a small
+  // one, as the shimmer keeps one)
+  const GAP_PAIR = { 'article>silk': 140, 'silk>article': 140 };
   const LINGER = { article: 0, silk: 0, shimmer: { breeze: 1400, pixie: 1800 } };
   const FEATHER = 0;       // px: the soft edge of the text's wipe; 0, a hard edge (client: the 22px fade distracted)
   const LAG = 0.45;        // how far down the screen the sweep has got before the last row starts: crown first
@@ -138,7 +138,9 @@
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${box.w}" height="${box.h}" viewBox="${box.x0} ${box.y0} ${box.w} ${box.h}">` +
         `<style>@font-face{font-family:"ChangeSerif";font-weight:100 900;font-stretch:50% 150%;src:url(${font}) format("woff2")}` +
         `text{font-family:"ChangeSerif";font-size:${m.cs.size};font-weight:${m.cs.weight};font-stretch:${m.cs.stretch};` +
-        `font-variation-settings:${m.cs.fvs};font-kerning:normal;fill:${m.cs.color}}</style>${body}</svg>`;
+        `font-variation-settings:${m.cs.fvs};font-kerning:normal;fill:${m.cs.color};` +
+        // smoothed as the page's text is (site.css), or macOS draws the picture heavier than the page
+        `-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}</style>${body}</svg>`;
       const im = new Image();
       im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       return (im.decode ? im.decode() : new Promise((res, rej) => { im.onload = res; im.onerror = rej; })).then(() => {

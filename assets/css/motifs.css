@@ -45,6 +45,14 @@
 .svc__btn--prev:hover .svc__icon { transform: translateX(-3px); }
 .svc__btn--next:hover .svc__icon { transform: translateX(3px); }
 @media (max-width: 400px) { .svc { gap: 10px 14px; } .svc__btn { gap: 6px; } }
+/* too narrow for the two side by side (motif-switcher.js): first a tighter row, then the two stacked, icons in line */
+.svc--tight { gap: 10px 12px; }
+.svc--tight .svc__btn { gap: 6px; }
+.svc--tight .svc__icon { width: 28px; height: 28px; }
+.svc--tight .svc__icon svg { width: 16px; height: 16px; }
+.svc--stack { flex-direction: column; align-items: flex-start; gap: 8px; }
+.split__cta:not(.is-placed) .svc--stack { align-items: center; }
+.svc--stack .svc__btn--next { flex-direction: row; }
 
 /* ---------- changing motif (split-change.js) ---------- */
 .split__change { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; transition: opacity .12s linear; }

@@ -806,10 +806,15 @@
     root.dispatchEvent(new CustomEvent('split:layout'));
   }
 
-  // the headline and the intro of each treatment (index.html, <template data-copy>)
+  // the headline and the intro: the page's own (the clinic's, on landing) and each treatment's (index.html,
+  // <template data-copy>)
   const COPIES = Array.from(document.querySelectorAll('template[data-copy]')).map((t) => ({
     title: (t.content.querySelector('[data-title]') || {}).innerHTML, intro: (t.content.querySelector('[data-intro]') || {}).innerHTML,
   })).filter((c) => c.title && c.intro);
+  {
+    const t0 = head && head.querySelector('.split__title'), p0 = cta && cta.querySelector('.split__intro');
+    if (t0 && p0) COPIES.unshift({ title: t0.innerHTML, intro: p0.innerHTML });
+  }
   function lockCopyHeights(on) {
     const t = head && head.querySelector('.split__title'), p = cta && cta.querySelector('.split__intro');
     if (!t || !p) return;

@@ -70,7 +70,7 @@
   const opt = (k, list) => { const P = window.__strings && window.__strings.P, v = P && P[k]; return list.includes(v) ? v : QS[k] || list[0]; };
   if (window.__strings) Object.keys(QS).forEach((k) => { if (QS[k]) window.__strings.P[k] = QS[k]; });
   const LAG = 90;   // ms: the intro follows the headline (--words-lag in motifs.css)
-  let shown = 'article', timers = [], waiting = null;
+  let shown = 'landing', timers = [], waiting = null;   // the page opens on the clinic's own words
   const later = (f, ms) => timers.push(setTimeout(f, ms));
   function clear() {
     timers.forEach(clearTimeout); timers = [];
@@ -119,8 +119,8 @@
     const guard = () => (window.SplitChange && window.SplitChange.busy ? later(guard, 400) : go());
     later(guard, T.in + 600);
   }
-  // the words of the motif the page opens on (the page's own are the text's)
-  words(current, false);
+  // the page opens on its own words (the clinic's: "Wear your years beautifully."), whatever the motif; the first
+  // change brings in the treatment's, and the clinic's don't come back (client's request)
 
   // ---------- the buttons beside her: the previous and the next treatment ----------
   const svc = document.querySelector('[data-services]');
@@ -135,13 +135,32 @@
       b.querySelector('.svc__label').textContent = m.service || m.name;
     });
   }
+  /* Where the column beside her is too narrow for the two side by side, the row first tightens (svc--tight), then
+     the two stack, icons in line (svc--stack). Judged on the widest pair of names, so it doesn't change from one
+     motif to the next. */
+  function fitServices() {
+    if (!svc || svc.hidden) return;
+    const was = svc.className, labels = [...svc.querySelectorAll('.svc__label')], keep = labels.map((l) => l.textContent);
+    const name = (id) => R.list[id].service || R.list[id].name, n = ids.length;
+    const wraps = () => ids.some((id, i) => {
+      labels[0].textContent = name(ids[(i - 1 + n) % n]); labels[1].textContent = name(ids[(i + 1) % n]);
+      return Math.abs(labels[0].getBoundingClientRect().top - labels[1].getBoundingClientRect().top) > 2;
+    });
+    svc.classList.remove('svc--tight', 'svc--stack');
+    if (wraps()) { svc.classList.add('svc--tight'); if (wraps()) svc.classList.replace('svc--tight', 'svc--stack'); }
+    labels.forEach((l, i) => { l.textContent = keep[i]; });
+    // its height changed: lay out again (above her, the photo sits under the call to action)
+    if (svc.className !== was && window.__relayoutSplit) window.__relayoutSplit();
+  }
   if (svc) {
     svc.hidden = ids.length < 2;
+    root.addEventListener('split:layout', fitServices);
     svc.addEventListener('click', (e) => {
       const b = e.target.closest('[data-dir]');
       if (b) choose(b.getAttribute('data-motif'), +b.getAttribute('data-dir'));
     });
     sync();
+    fitServices();
   }
   window.__motifs = { choose, get current() { return current; }, ids };
 })();

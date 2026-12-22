@@ -488,7 +488,8 @@
   }
   let paused = false; // tests: hold the picture still (see __strings.pause)
   function frame(t) {
-    if (paused) { running = false; return; }
+    // (paused, or woken before the strings were first built: the tab shown while the page loads)
+    if (paused || !geo) { running = false; return; }
     const dt = clamp((t - lastT) / 1000, 1 / 240, 1 / 30);
     lastT = t;
     step(dt);
