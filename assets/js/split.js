@@ -753,6 +753,8 @@
     stage.style.height = Math.ceil(top + H + Math.max(24, lh * 2)) + 'px';
     root.classList.add('is-ready');
     root.setAttribute('data-split-mode', mode);
+    // phones: the motif buttons sit at the page's sides, level with her face (motifs.css)
+    if (mode === 'narrow') root.style.setProperty('--svc-y', Math.round(stage.offsetTop + top + 0.055 * H) + 'px');
     window.__split = {
       mode, x, top, Wf, H, crop, Xc, left, fs, lh, widths, ys, endTok, total: words.length,
       lines: drawn.map((d) => {

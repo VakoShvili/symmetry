@@ -163,6 +163,12 @@ While a change plays, `[data-changing]` on the hero says which: the strings can'
   - `__change.disable()` forces the fallback.
   - A hidden in-app browser runs about 1 frame a second, so judge timing only with the pane in view.
 
+## Phones (the narrow layout, under 700px; client's request 2026-12-22)
+
+- Order: headline, figure, then the intro and buttons (`.split` becomes a flex column and the CTA is `order: 1`).
+- The two motif buttons leave the CTA for the page's sides, level with her face (`--svc-y`, set in `split.js`), name under the icon (`motifs.css`). `fitServices()` does nothing here.
+- No string settings button (`split.css`), so visitors can't change the settings on a phone.
+
 ## Glass floaters (credits and string settings)
 
 Both are clear white glass (`.credit.glass, .tune.glass` in `site.css`; plain `.glass` is a light grey version with a white sheen, kept in case it's wanted). Closed, the string settings button takes the neck sound button's shadow, as the open card's long one vanishes under a 44px button. They sit as far from the sides as from the bottom on the homepage: `left`/`right` are `var(--fx)`, `bottom` is `var(--fb)` (16px on phones, about 26px at 1440), and `split.css` sets `:root { --fx: var(--fb) }`. The page content, nav and headline keep the wider side margin `--m` (`clamp(16px, 4.4vw, 64px)`, about 63px at 1440), so the headline lines up with the nav links (2026-12-18; a brief try with `--m` equal to `--fb` was undone). In `site.css` `--fx` defaults to `--m`, so the archived version A keeps its floaters in line with its nav. `split.js` reads `--m` from CSS through a probe element, so change it in CSS only. Under 860px only one can be open at a time (`data-floater` on `<html>`); under 560px the credits pill drops "Read more".

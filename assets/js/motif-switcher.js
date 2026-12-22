@@ -148,6 +148,7 @@
       return Math.abs(labels[0].getBoundingClientRect().top - labels[1].getBoundingClientRect().top) > 2;
     });
     svc.classList.remove('svc--tight', 'svc--stack');
+    if (root.getAttribute('data-split-mode') === 'narrow') return;   // phones: one at each side of the page
     if (wraps()) { svc.classList.add('svc--tight'); if (wraps()) svc.classList.replace('svc--tight', 'svc--stack'); }
     labels.forEach((l, i) => { l.textContent = keep[i]; });
     // its height changed: lay out again (above her, the photo sits under the call to action)
