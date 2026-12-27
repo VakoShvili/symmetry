@@ -79,7 +79,7 @@ Every silhouette line is a guitar string, pinned at the cut and at her outline. 
   - **Each motif starts with its own sound** (client's request 2026-12-19), set in `settings` in split-motifs.js:
     - Text: Harp, Minor on F#3, note length 1.2 (`DEFAULTS`).
     - Silk: Music box, Pentatonic on G#2 (`root: 44`), note length as the text.
-    - Shimmer: Xylophone, Pentatonic on A3 (`root: 57`), note length 1.45 (about 20% longer).
+    - Shimmer: Xylophone, Pentatonic on D4 (`root: 62`; A3 until 2026-12-27), note length 1.45 (about 20% longer).
     - The panel's Pitch shows the root as written; Music box and Xylophone sound an octave above it.
     - A visitor's change stays with the motif it was made on, like Shimmer's brush.
   - Dropped on 2026-12-19: Nylon and Steel, then Piano, Violin and Glass after the client heard them (they are in the commit "Try: six instruments, drop Nylon and Steel" if wanted again). A saved `tone` that no longer exists falls back to harp.

@@ -202,9 +202,9 @@
     service: 'Laser & light',     // powder and light
     idle: true,
     // its own starting brush (client's request 2026-12-27): 60% along the size slider (20–160), 70% along strength (0.5–10)
-    // its own brush, and its own sound: xylophone, pentatonic on A3, notes 20% longer than the text's (1.2)
+    // and its own sound: xylophone, pentatonic on D4, notes 20% longer than the text's (1.2)
     // noteGap: its wide brush always covers some twenty rows, so notes are spaced by how far the hand moves, about three rows
-    settings: { field: 104, strength: 7.2, noteGap: 32, tone: 'xylophone', scale: 'pentatonic', root: 57, ring: 1.45 },
+    settings: { field: 104, strength: 7.2, noteGap: 32, tone: 'xylophone', scale: 'pentatonic', root: 62, ring: 1.45 },
     icon: '<g fill="currentColor" stroke="none"><circle cx="3.6" cy="6.2" r=".75"/><circle cx="6.6" cy="12.6" r=".75"/><circle cx="11.4" cy="16" r=".8"/><circle cx="3.8" cy="15.6" r=".55"/><circle cx="8.6" cy="4.2" r=".55"/><circle cx="16.4" cy="15.2" r=".55"/><circle cx="9.6" cy="9.4" r=".5"/></g><path d="M14.4 3.6v6.6M11.1 6.9h6.6"/>',
     pitch: (s) => s.lh * 0.78,
     slot: (s) => ({ gap: Math.round(s.fs * 0.35), minW: 4, crown: CROWN }),
