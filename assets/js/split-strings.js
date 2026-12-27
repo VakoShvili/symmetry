@@ -56,6 +56,7 @@
     finger: 55,        // pluck: width of the fingertip, px
     field: 60,         // push: radius of the field, px
     strength: 4,       // push: how hard the field pushes
+    noteGap: 0,        // push: how far the hand moves from one note to the next, px (0: as often as the field allows; Shimmer sets it)
     // scrolling (phones and tablets have no cursor to run across the lines)
     scroll: 'touch',   // 'touch': scrolling plays the lines on devices without hover | 'always' | 'off'
     scrollStrength: 1, // how hard a line passing the pick is struck
@@ -557,6 +558,7 @@
     if (now - s.lastSound < 60) return;
     s.lastSound = now; lastNote = now;
     snd.pluck({ id: s.i, midi: noteFor(s), intensity: clamp(intensity, 0.05, 1), pan: clamp((x / geo.w - 0.5) * 0.9, -0.6, 0.6), delay });
+    return true;
   }
   function letGo(s, speed) {
     const h = s.hold;
@@ -623,12 +625,19 @@
     }
   }
   const handOff = () => { if (motif && motif.hand) motif.hand(null); };
+  /* With P.noteGap, notes are spaced by distance, not time: one each time the hand is that far from where
+     the last one sounded, so a small or trembling move stays silent. Sideways counts half, as the hand
+     stays on the same row (the same note). */
+  const noteAt = { x: NaN, y: NaN };
+  const farEnough = (x, y) => !(Math.hypot((x - noteAt.x) / 2, y - noteAt.y) < P.noteGap);
+  const noteHere = (x, y) => { noteAt.x = x; noteAt.y = y; };
   function push(speed) {
     const { x, y, py } = ptr, r = P.field, r2 = r * r;
     const own = !!(motif && motif.hand);   // the motif moves its own particles: here, only the notes
     if (speed < 0.02) return;
     const gain = P.strength * 30 * Math.min(1.5, speed * 2);
     const now = performance.now();
+    let near = null, nearD = Infinity;     // P.noteGap: the row closest to the hand is the one that sounds
     for (const s of S) {
       if (Math.abs(s.yc - y) > r + P.maxSwing * geo.lh) continue;
       // the whole line bends one way, away from the cursor (or the way the cursor moves when it is
@@ -646,8 +655,11 @@
         if (!hit) { wake(s); hit = true; }
         s.v[j] += dir * smooth(r2, 0, ex * ex + ey * ey) * gain;
       }
-      if (hit && now - lastNote > 35) sound(s, x, 0.2 + 0.7 * (1 - (ey * ey) / r2), 0);
+      if (!hit) continue;
+      if (P.noteGap) { if (Math.abs(ey) < nearD) { near = s; nearD = Math.abs(ey); } }
+      else if (now - lastNote > 35) sound(s, x, 0.2 + 0.7 * (1 - (ey * ey) / r2), 0);
     }
+    if (near && now - lastNote > 35 && farEnough(x, y) && sound(near, x, 0.3 + Math.min(0.25, speed * 0.2), 0)) noteHere(x, y);
   }
   function onDown(e) {
     if (!enabled() || e.button > 0) return;
@@ -661,7 +673,7 @@
       best.hold = null;
       pluckShape(best, x, P.depth * geo.lh * (y > best.yc ? -1 : 1));
     }
-    sound(best, x, 0.8, 0);
+    if (sound(best, x, 0.8, 0)) noteHere(x, y);
   }
   window.addEventListener('pointermove', onMove, { passive: true });
   window.addEventListener('pointerdown', onDown, { passive: true });
